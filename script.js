@@ -898,8 +898,6 @@ function openFirstTimeSheet() {
     <h4 class="sheet-subtitle">Como funciona uma reunião online</h4>
     <ul class="install-steps">
       <li>Escolha um horário na lista e toque em <strong>Acessar Sala</strong>. Abre o Google Meet ou o Zoom.</li>
-      <li>Você pode entrar só para ouvir, com câmera e microfone desligados.</li>
-      <li>Quem fala costuma se apresentar só pelo primeiro nome. O que é dito na reunião fica na reunião.</li>
       <li>Algumas salas pedem senha. Quando tem, ela aparece em vermelho embaixo do nome.</li>
       <li>Entre alguns minutos antes. Se a sala estiver fechada, espere ou tente outro horário.</li>
     </ul>
