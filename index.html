@@ -42,14 +42,24 @@
     gtag('config', 'G-D9M2TCHB20');
   </script>
 
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
   <div class="container">
-    <header class="main-header">
-      <img src="icons/logo.png" alt="Logo de Alcoólicos Anônimos" class="header-logo" width="120" height="120">
-      <h1>Reuniões de AA Hoje</h1>
-      <button type="button" class="first-time-link" data-action="first-time">Primeira vez no AA? Veja como funciona</button>
+    <header class="hero">
+      <div class="hero-inner">
+        <img src="icons/logo.png" alt="Logo de Alcoólicos Anônimos" class="hero-logo" width="96" height="96">
+        <div class="hero-text">
+          <h1>Reuniões de AA Hoje</h1>
+          <p class="hero-sub">Reuniões online de Alcoólicos Anônimos, todos os dias, a qualquer hora.</p>
+          <div class="hero-actions">
+            <button type="button" class="hero-live" data-action="go-live" hidden>
+              <span class="live-dot" aria-hidden="true"></span><span id="hero-live-text"></span>
+            </button>
+            <button type="button" class="hero-btn" data-action="first-time">Primeira vez no AA?</button>
+          </div>
+        </div>
+      </div>
     </header>
 
     <div class="layout-grid">
@@ -120,6 +130,6 @@
   </button>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="script.js?v=24"></script>
+  <script src="script.js?v=25"></script>
 </body>
 </html>

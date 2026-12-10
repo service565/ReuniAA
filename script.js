@@ -327,6 +327,15 @@ function meetingStatus(m, now, dayOffset) {
   return null;
 }
 
+function updateHero(now) {
+  const btn = document.querySelector('.hero-live');
+  if (!btn) return;
+  const live = state.meetings.filter(m => (meetingStatus(m, now, 0) || {}).status === 'live').length;
+  btn.hidden = live === 0;
+  document.getElementById('hero-live-text').textContent =
+    live === 1 ? '1 reunião acontecendo agora' : `${live} reuniões acontecendo agora`;
+}
+
 function applyFilter(lang, keepPage = false) {
   state.lang = lang;
   if (!keepPage) state.page = 1;
@@ -350,6 +359,7 @@ function applyFilter(lang, keepPage = false) {
   const totalPages = Math.max(1, Math.ceil(state.filtered.length / ITEMS_PER_PAGE));
   state.page = Math.min(state.page, totalPages);
   renderControls(now);
+  updateHero(now);
   renderPage(now);
 }
 
@@ -1138,6 +1148,14 @@ document.addEventListener('click', e => {
     case 'install': installApp(); break;
     case 'do-install': doInstall(); break;
     case 'enable-notifications': enableNotifications(); break;
+    case 'go-live':
+      state.dayOffset = 0;
+      state.type = 'ALL';
+      state.search = '';
+      { const input = document.getElementById('meeting-search'); if (input) input.value = ''; }
+      applyFilter('ALL');
+      document.getElementById('meetings-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      break;
     case 'toggle-types': {
       const box = document.getElementById('type-filters');
       box.hidden = !box.hidden;
