@@ -565,13 +565,13 @@ function renderThematics() {
     const hasReminder = reminders.includes(t.id);
     const image = t.image
       ? `<img src="${escapeHtml(t.image)}" alt="${escapeHtml(t.title)}" class="thematic-img" loading="lazy">`
-      : '';
+      : thematicPlaceholder(t);
     const join = t.link
       ? `<a href="${escapeHtml(t.link)}" target="_blank" rel="noopener" class="btn-action btn-meeting-link">Acessar Sala</a>`
       : '';
 
     return `
-      <div class="thematic-card">
+      <div class="thematic-card" data-id="${t.id}">
         ${image}
         <div class="thematic-details">
           <div>
@@ -594,9 +594,22 @@ function renderThematics() {
   }).join('');
 }
 
-// Imagem quebrada: some com ela em vez de mostrar ícone de erro.
+// Temática sem imagem (ou com imagem quebrada): faixa com dia e hora no lugar.
+function thematicPlaceholder(t) {
+  const dow = new Date(Date.UTC(t.sp.year, t.sp.month - 1, t.sp.day)).getUTCDay();
+  return `<div class="thematic-placeholder" aria-hidden="true">
+      <span class="tp-dow">${WEEKDAYS_LONG[dow]}</span>
+      <span class="tp-date">${pad2(t.sp.day)} de ${MONTHS[t.sp.month - 1]}</span>
+      <span class="tp-time">${t.timeLabel}</span>
+    </div>`;
+}
+
 document.addEventListener('error', e => {
-  if (e.target && e.target.classList && e.target.classList.contains('thematic-img')) e.target.remove();
+  const el = e.target;
+  if (!el || !el.classList || !el.classList.contains('thematic-img')) return;
+  const card = el.closest('.thematic-card');
+  const t = card && state.thematicsById && state.thematicsById.get(card.dataset.id);
+  if (t) el.outerHTML = thematicPlaceholder(t); else el.remove();
 }, true);
 
 /* ------------------------------------------------------------- agenda (Google / .ics) */

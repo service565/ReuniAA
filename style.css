@@ -844,3 +844,19 @@ button:focus-visible, a:focus-visible {
 @media (max-width: 480px) {
   .chip { padding: 5px 10px; font-size: 0.85rem; }
 }
+
+.thematic-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 140px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #1b2838));
+  color: #fff;
+  text-align: center;
+}
+.tp-dow { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.85; }
+.tp-date { font-size: 1.35rem; font-weight: 700; }
+.tp-time { font-size: 1.1rem; opacity: 0.95; }

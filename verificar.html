@@ -13,7 +13,7 @@
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
   <style>
     .check-summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 20px; }
     .check-pill { padding: 8px 14px; border-radius: 20px; font-weight: bold; font-size: 0.9em; border: 1px solid var(--border); }
@@ -51,7 +51,7 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="script.js?v=18"></script>
+  <script src="script.js?v=20"></script>
   <script>
     // Reaproveita as funções de leitura do script.js (parseDays, parseTime, safeUrl, splitPassword...)
     const KNOWN_LANGS = ['portugues', 'ingles', 'english', 'en', 'es', 'espanhol', 'espanol', 'pt'];
@@ -147,7 +147,7 @@
         if (!dm) { add('erro', 'Data vazia ou fora do formato 25/12/2026: não aparece no site.', dateRaw); return; }
         if (parseTime(r['Hora']) === null) { add('erro', 'Hora vazia ou inválida: não aparece no site.', r['Hora']); return; }
         if (!safeUrl(r['Link'])) add('erro', 'Sem link da sala (ou link inválido).', r['Link']);
-        if (!String(r['Imagem'] || '').trim()) add('info', 'Sem imagem: o cartão aparece só com o texto.');
+        if (!String(r['Imagem'] || '').trim()) add('info', 'Sem imagem: o cartão mostra uma faixa com dia e hora no lugar.');
         if (!String(r['Facilitador(a)'] || '').trim()) add('info', 'Sem facilitador(a): aparece "Não informado".');
         const t = normalizeThematic(r);
         if (t && t.instant.getTime() + 30 * 60000 < now.getTime()) add('info', 'Já aconteceu: pode apagar da planilha.', t.dateLabel);
