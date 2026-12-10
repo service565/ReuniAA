@@ -42,7 +42,7 @@
     gtag('config', 'G-D9M2TCHB20');
   </script>
 
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
   <div class="container">
@@ -57,18 +57,20 @@
         <h2 id="meetings-title">Reuniões Restantes Hoje</h2>
         <p id="timezone-note" class="timezone-note" hidden></p>
         <div id="day-tabs" class="chip-row" role="group" aria-label="Escolher o dia"></div>
-        <div class="search-box">
-          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input type="search" id="meeting-search" placeholder="Buscar grupo ou tipo de reunião" aria-label="Buscar grupo ou tipo de reunião" autocomplete="off">
-        </div>
         <div class="filters" role="group" aria-label="Filtrar por idioma">
           <button type="button" data-lang="PT" aria-pressed="true" aria-label="Português" title="Português"><img src="https://flagcdn.com/w20/br.png" alt="" class="btn-flag"><span class="lang-text">Português</span></button>
           <button type="button" data-lang="EN" aria-pressed="false" aria-label="English" title="English"><img src="https://flagcdn.com/w20/gb.png" alt="" class="btn-flag"><span class="lang-text">English</span></button>
           <button type="button" data-lang="ES" aria-pressed="false" aria-label="Español" title="Español"><img src="https://flagcdn.com/w20/es.png" alt="" class="btn-flag"><span class="lang-text">Español</span></button>
           <button type="button" data-lang="ALL" aria-pressed="false">Todas</button>
         </div>
-        <button type="button" id="type-toggle" class="type-toggle" data-action="toggle-types" aria-expanded="false" aria-controls="type-filters">Filtrar por tipo</button>
-        <div id="type-filters" class="chip-row" role="group" aria-label="Filtrar por tipo de reunião" hidden></div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="search" id="meeting-search" placeholder="Buscar grupo ou tipo de reunião" aria-label="Buscar grupo ou tipo de reunião" autocomplete="off">
+        </div>
+        <div class="type-dropdown">
+          <button type="button" id="type-toggle" class="type-toggle" data-action="toggle-types" aria-haspopup="menu" aria-expanded="false" aria-controls="type-filters">Filtrar por tipo</button>
+          <div id="type-filters" class="type-menu" role="menu" aria-label="Filtrar por tipo de reunião" hidden></div>
+        </div>
         <ul id="meetings-list">
           <li><em>Carregando reuniões...</em></li>
         </ul>
@@ -118,6 +120,6 @@
   </button>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="script.js?v=22"></script>
+  <script src="script.js?v=24"></script>
 </body>
 </html>

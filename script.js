@@ -372,7 +372,7 @@ function renderControls(now) {
   const typeBox = document.getElementById('type-filters');
   const chips = [{ key: 'ALL', label: 'Todos os tipos' }, { key: 'FAV', label: '⭐ Meus grupos' }, ...MEETING_TYPES];
   typeBox.innerHTML = chips.map(t =>
-    `<button type="button" class="chip" data-type="${t.key}" aria-pressed="${t.key === state.type}">${t.label}</button>`).join('');
+    `<button type="button" class="type-option" role="menuitemradio" data-type="${t.key}" aria-checked="${t.key === state.type}">${t.label}</button>`).join('');
   const toggle = document.getElementById('type-toggle');
   if (toggle) {
     const active = chips.find(t => t.key === state.type);
@@ -1102,6 +1102,12 @@ document.addEventListener('click', e => {
   const dayBtn = e.target.closest('[data-day]');
   if (dayBtn) { state.dayOffset = Number(dayBtn.dataset.day); applyFilter(state.lang); return; }
 
+  const typeMenu = document.getElementById('type-filters');
+  if (typeMenu && !typeMenu.hidden && !e.target.closest('.type-dropdown')) {
+    typeMenu.hidden = true;
+    renderControls(spParts());
+  }
+
   const typeBtn = e.target.closest('[data-type]');
   if (typeBtn) { state.type = typeBtn.dataset.type; document.getElementById('type-filters').hidden = true; applyFilter(state.lang); return; }
 
@@ -1153,6 +1159,8 @@ document.addEventListener('input', e => {
 
 document.addEventListener('keydown', e => {
   const sheet = document.getElementById('sheet');
+  const menu = document.getElementById('type-filters');
+  if (e.key === 'Escape' && menu && !menu.hidden) { menu.hidden = true; renderControls(spParts()); document.getElementById('type-toggle').focus(); return; }
   if (e.key === 'Escape' && sheet && !sheet.hidden) closeSheet();
 });
 
