@@ -42,40 +42,32 @@
     gtag('config', 'G-D9M2TCHB20');
   </script>
 
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
-  <!-- Faixa de instalação (aparece só quando o app ainda não está instalado) -->
-  <div id="install-banner" class="install-banner" hidden>
-    <img src="icons/icon-192.png" alt="" class="install-banner-icon">
-    <div class="install-banner-text">
-      <strong>Instale o app Reuniões AA</strong>
-      <span>Acesso rápido pela tela inicial, mesmo sem internet.</span>
-    </div>
-    <button type="button" class="btn-primary" data-action="install">Instalar</button>
-    <button type="button" class="install-banner-close" data-action="dismiss-install" aria-label="Fechar">✕</button>
-  </div>
-
   <div class="container">
     <header class="main-header">
-      <button type="button" class="theme-toggle" data-action="toggle-theme" aria-label="Alternar modo claro/escuro" title="Alternar modo claro/escuro">
-        <span class="theme-icon-dark" aria-hidden="true">🌙</span>
-        <span class="theme-icon-light" aria-hidden="true">☀️</span>
-      </button>
       <img src="icons/logo.png" alt="Logo de Alcoólicos Anônimos" class="header-logo" width="120" height="120">
       <h1>Reuniões de AA Hoje</h1>
+      <button type="button" class="first-time-link" data-action="first-time">Primeira vez no AA? Veja como funciona</button>
     </header>
 
     <div class="layout-grid">
       <main class="card">
-        <h2>Reuniões Restantes Hoje</h2>
+        <h2 id="meetings-title">Reuniões Restantes Hoje</h2>
         <p id="timezone-note" class="timezone-note" hidden></p>
+        <div id="day-tabs" class="chip-row" role="group" aria-label="Escolher o dia"></div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="search" id="meeting-search" placeholder="Buscar grupo ou tipo de reunião" aria-label="Buscar grupo ou tipo de reunião" autocomplete="off">
+        </div>
         <div class="filters" role="group" aria-label="Filtrar por idioma">
           <button type="button" data-lang="PT" aria-pressed="true"><img src="https://flagcdn.com/w20/br.png" alt="" class="btn-flag"> Português</button>
           <button type="button" data-lang="EN" aria-pressed="false"><img src="https://flagcdn.com/w20/gb.png" alt="" class="btn-flag"> English</button>
           <button type="button" data-lang="ES" aria-pressed="false"><img src="https://flagcdn.com/w20/es.png" alt="" class="btn-flag"> Español</button>
           <button type="button" data-lang="ALL" aria-pressed="false">Todas</button>
         </div>
+        <div id="type-filters" class="chip-row" role="group" aria-label="Filtrar por tipo de reunião"></div>
         <ul id="meetings-list">
           <li><em>Carregando reuniões...</em></li>
         </ul>
@@ -108,8 +100,14 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <!-- Botão de Modo Claro/Escuro -->
+  <button type="button" class="floating-btn floating-theme-btn" data-action="toggle-theme" title="Alternar modo claro/escuro" aria-label="Alternar modo claro/escuro">
+    <svg class="theme-icon-dark" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+    <svg class="theme-icon-light" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+  </button>
+
   <!-- Botão de Instalar App -->
-  <button type="button" class="floating-btn floating-install-btn" data-action="install" title="Instalar aplicativo" aria-label="Instalar aplicativo">
+  <button type="button" class="floating-btn floating-install-btn" data-action="install" title="Instalar app e ativar notificações" aria-label="Instalar app e ativar notificações">
     <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
   </button>
 
@@ -119,6 +117,6 @@
   </button>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="script.js?v=15"></script>
+  <script src="script.js?v=18"></script>
 </body>
 </html>

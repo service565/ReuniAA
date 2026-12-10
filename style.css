@@ -53,13 +53,22 @@ body {
   background-color: var(--bg);
   color: var(--text);
   margin: 0;
-  padding: 20px;
+  /* margem lateral cresce com a tela: 12px no celular até 32px em telas grandes */
+  padding: clamp(12px, 2.5vw, 32px);
   transition: background-color 0.2s, color 0.2s;
 }
 
+/* Largura acompanha a tela; em monitores grandes para em 1320px para não esticar as linhas */
 .container {
-  max-width: 1000px;
+  width: 100%;
+  max-width: 1320px;
   margin: 0 auto;
+  padding-bottom: 80px; /* espaço para os botões flutuantes não cobrirem o fim da página */
+}
+
+@media (min-width: 1800px) {
+  .container { max-width: 1520px; }
+  body { font-size: 1.05em; }
 }
 
 /* ============================== Cabeçalho ============================== */
@@ -77,22 +86,8 @@ body {
   background: #fff; /* logo tem fundo branco: mantém o círculo bonito no escuro */
 }
 
-.theme-toggle {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--card-bg);
-  font-size: 1.2em;
-  cursor: pointer;
-  box-shadow: var(--shadow);
-}
-.theme-toggle:hover { background: var(--hover-bg); }
 .theme-icon-light { display: none; }
-[data-theme="dark"] .theme-icon-light { display: inline; }
+[data-theme="dark"] .theme-icon-light { display: block; }
 [data-theme="dark"] .theme-icon-dark { display: none; }
 
 h1, h2 {
@@ -113,8 +108,14 @@ button:focus-visible, a:focus-visible {
 
 .layout-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
   gap: 20px;
+  align-items: start;
+}
+
+/* Tablet e celular: reflexão vai para baixo da lista */
+@media (max-width: 960px) {
+  .layout-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .card {
@@ -355,7 +356,12 @@ button:focus-visible, a:focus-visible {
   padding: 0;
 }
 .icon-btn:hover { background: var(--hover-bg); border-color: var(--accent); }
-.icon-btn.is-on { border-color: var(--calendar-color); background: var(--hover-bg); }
+.icon-btn[data-action="reminder"] { color: var(--muted); }
+.icon-btn.is-on {
+  border-color: var(--calendar-color);
+  background: var(--hover-bg);
+  color: var(--calendar-color) !important;
+}
 
 .btn-join {
   background-color: var(--accent);
@@ -524,7 +530,13 @@ button:focus-visible, a:focus-visible {
   color: var(--primary);
   border: 1px solid var(--border);
 }
-.btn-reminder.is-on { border-color: var(--calendar-color); }
+.btn-reminder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-reminder.is-on { border-color: var(--calendar-color); color: var(--calendar-color); }
 
 /* ============================== Botões flutuantes ============================== */
 .floating-btn {
@@ -557,48 +569,43 @@ button:focus-visible, a:focus-visible {
   background-color: #1e8449;
   color: #fff;
 }
+.floating-theme-btn {
+  bottom: 160px;
+  background-color: var(--primary);
+  color: var(--primary-contrast);
+}
 
-/* ============================== Faixa de instalação ============================== */
-.install-banner {
+/* ============================== Janela de instalação ============================== */
+.install-step {
+  border-top: 1px solid var(--border);
+  padding: 12px 0 4px;
+}
+.install-step h4 {
   display: flex;
   align-items: center;
-  gap: 12px;
-  max-width: 1000px;
-  margin: 0 auto 16px;
-  padding: 10px 12px;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-left: 4px solid #1e8449;
-  border-radius: 8px;
-  box-shadow: var(--shadow);
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--primary);
 }
-.install-banner[hidden] { display: none; }
-
-.install-banner-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  flex-shrink: 0;
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #1e8449;
+  color: #fff;
+  font-size: 0.85em;
 }
-
-.install-banner-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  font-size: 0.9em;
-  min-width: 0;
+.step-done {
+  margin: 4px 0;
+  color: var(--success);
+  font-weight: bold;
 }
-.install-banner-text span { color: var(--muted); font-size: 0.9em; }
+.btn-block { width: 100%; }
 
-.install-banner-close {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  font-size: 1.1em;
-  cursor: pointer;
-  padding: 6px;
-}
-
+/* ============================== Botões das janelas ============================== */
 .btn-primary, .btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -716,10 +723,6 @@ button:focus-visible, a:focus-visible {
 
 /* ============================== Celular ============================== */
 @media (max-width: 768px) {
-  body { padding: 14px; }
-
-  .layout-grid { grid-template-columns: 1fr; }
-
   .header-logo { width: 96px; height: 96px; }
   h1 { font-size: 1.6em; }
 
@@ -742,9 +745,9 @@ button:focus-visible, a:focus-visible {
   .floating-btn { right: 16px; }
   .floating-share-btn { bottom: 20px; }
   .floating-install-btn { bottom: 82px; }
+  .floating-theme-btn { bottom: 144px; }
 
-  /* espaço para os botões flutuantes não cobrirem o fim da página */
-  .container { padding-bottom: 70px; }
+  .card { padding: 16px; }
 
   .sheet { align-items: flex-end; }
   .sheet-panel {
@@ -757,4 +760,85 @@ button:focus-visible, a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .thematic-tag-agora { animation: none; }
   * { transition: none !important; }
+}
+
+/* ============================== Dias, busca e tipos ============================== */
+.first-time-link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 0.95em;
+  font-weight: bold;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 8px;
+  margin-top: -8px;
+  font-family: inherit;
+}
+
+.chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin-bottom: 8px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chip {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 0.88em;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: bold;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 12px;
+  margin-bottom: 12px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.search-box:focus-within { border-color: var(--accent); }
+.search-box input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 1em;
+  padding: 11px 0;
+  outline: none;
+  min-width: 0;
+  font-family: inherit;
+}
+
+#type-filters { margin-top: -4px; }
+
+.fav-btn { color: var(--muted); }
+.fav-btn.is-on { color: #d4a017 !important; border-color: #d4a017; }
+#meetings-list li.is-fav { background: color-mix(in srgb, #d4a017 6%, transparent); }
+.empty-item { color: var(--muted); justify-content: center !important; text-align: center; }
+
+.sheet-subtitle {
+  margin: 16px 0 6px;
+  color: var(--primary);
 }

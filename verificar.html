@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Verificação da planilha - Reuniões de AA</title>
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=18">
+  <style>
+    .check-summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 20px; }
+    .check-pill { padding: 8px 14px; border-radius: 20px; font-weight: bold; font-size: 0.9em; border: 1px solid var(--border); }
+    .lvl-erro { color: var(--danger); }
+    .lvl-aviso { color: var(--calendar-color); }
+    .lvl-info { color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    td.row-num { white-space: nowrap; font-weight: bold; }
+    td code { overflow-wrap: anywhere; }
+    .ok-msg { color: var(--success); font-weight: bold; }
+    .table-wrap { overflow-x: auto; }
+    .check-intro { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Verificação da planilha</h1>
+    <p class="check-intro">
+      Esta página lê a planilha e lista o que impede uma reunião de aparecer no site ou que pode confundir quem acessa.
+      O número da linha é o da planilha. Depois de corrigir, recarregue esta página.
+      <br><a href="https://docs.google.com/spreadsheets/d/1o8Qlr5gVE7mhOSQUSDvabBNcopmb2ccEesZKJ0KKEKo/edit" target="_blank" rel="noopener">Abrir a planilha</a> ·
+      <a href="./">Voltar ao site</a>
+    </p>
+    <div id="summary" class="check-summary"><em>Carregando planilha...</em></div>
+    <section class="card"><h2>Reuniões</h2><div id="out-reunioes" class="table-wrap"></div></section>
+    <section class="card"><h2>Temáticas</h2><div id="out-tematicas" class="table-wrap"></div></section>
+    <section class="card"><h2>Reflexões</h2><div id="out-reflexoes" class="table-wrap"></div></section>
+    <p class="check-intro">
+      <span class="lvl-erro">● Erro</span>: a linha não aparece no site ou aparece errada.
+      <span class="lvl-aviso">● Aviso</span>: aparece, mas vale corrigir.
+      <span class="lvl-info">● Info</span>: só para conferência.
+    </p>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="script.js?v=18"></script>
+  <script>
+    // Reaproveita as funções de leitura do script.js (parseDays, parseTime, safeUrl, splitPassword...)
+    const KNOWN_LANGS = ['portugues', 'ingles', 'english', 'en', 'es', 'espanhol', 'espanol', 'pt'];
+    const counts = { erro: 0, aviso: 0, info: 0 };
+
+    function fetchSheet(name) {
+      return parseSheet(name, false);
+    }
+
+    function rowIsBlank(row) {
+      return Object.values(row).every(v => !String(v || '').trim());
+    }
+
+    function renderIssues(target, issues, okText) {
+      issues.forEach(i => counts[i.level]++);
+      const el = document.getElementById(target);
+      if (!issues.length) { el.innerHTML = `<p class="ok-msg">✅ ${okText}</p>`; return; }
+      const order = { erro: 0, aviso: 1, info: 2 };
+      issues.sort((a, b) => order[a.level] - order[b.level] || a.row - b.row);
+      el.innerHTML = `<table>
+        <thead><tr><th>Linha</th><th>Nível</th><th>Problema</th><th>Item</th></tr></thead>
+        <tbody>${issues.map(i => `<tr>
+          <td class="row-num">${i.row || '-'}</td>
+          <td class="lvl-${i.level}">${i.level}</td>
+          <td>${escapeHtml(i.msg)}${i.value !== undefined ? `<br><code>${escapeHtml(i.value) || '(vazio)'}</code>` : ''}</td>
+          <td>${escapeHtml(i.item || '')}</td>
+        </tr>`).join('')}</tbody></table>`;
+    }
+
+    function checkMeetings(rows) {
+      const issues = [];
+      const seen = new Map();
+      rows.forEach((r, idx) => {
+        if (rowIsBlank(r)) return;
+        const row = idx + 2;
+        const name = (r['Nome da Reunião'] || '').trim();
+        const item = name || '(sem nome)';
+        const add = (level, msg, value) => issues.push({ row, level, msg, value, item });
+
+        const filled = Object.entries(r).filter(([k, val]) => !/^id/i.test(k) && String(val || '').trim());
+        if (!filled.length) { add('aviso', 'Linha só com o número (ID), sem dados: pode apagar ou preencher.'); return; }
+        if (!name) add('erro', 'Reunião sem nome: não aparece no site.');
+        const start = parseTime(r['Horário de Início']);
+        if (start === null) add('erro', 'Horário de início vazio ou inválido (use 19:00): não aparece no site.', r['Horário de Início']);
+        const endRaw = (r['Horário de Término'] || '').trim();
+        const end = parseTime(endRaw);
+        if (endRaw && end === null) add('aviso', 'Horário de término inválido: o site considera 1 hora de duração.', endRaw);
+        if (start !== null && end !== null && end <= start && start < 18 * 60) {
+          add('aviso', 'Término antes do início. O site entende que a reunião vira a meia-noite.', `${r['Horário de Início']} - ${endRaw}`);
+        }
+
+        const daysRaw = (r['Dia da Semana'] || '').trim();
+        if (!daysRaw) add('erro', 'Dia da semana vazio: não aparece no site.');
+        else if (parseDays(daysRaw).size === 0) add('erro', 'Dia da semana não reconhecido: não aparece no site.', daysRaw);
+
+        const lang = normalizeText(r['Idioma']);
+        if (!lang) add('aviso', 'Idioma vazio: aparece como Português.');
+        else if (!KNOWN_LANGS.includes(lang)) add('aviso', 'Idioma com erro de digitação: aparece como Português.', r['Idioma']);
+
+        const linkRaw = (r['Link da Reunião'] || '').trim();
+        if (!linkRaw) add('erro', 'Sem link da sala: aparece com o botão "Sem link".');
+        else if (!safeUrl(linkRaw)) add('erro', 'Link inválido.', linkRaw);
+        else if (!/^https?:\/\//i.test(linkRaw)) add('info', 'Link sem "https://" (o site corrige sozinho).', linkRaw);
+
+        if (name) {
+          const pwd = splitPassword(name);
+          if (/senha/i.test(name) && !pwd.password) add('info', 'Senha "None" ou vazia no nome: o site esconde.', name);
+          const key = [normalizeText(name), r['Horário de Início'], normalizeText(daysRaw), linkRaw].join('|');
+          if (seen.has(key)) add('aviso', `Linha duplicada (igual à linha ${seen.get(key)}).`);
+          else seen.set(key, row);
+        }
+      });
+      return issues;
+    }
+
+    function checkThematics(rows) {
+      const issues = [];
+      const now = new Date();
+      rows.forEach((r, idx) => {
+        if (rowIsBlank(r)) return;
+        const row = idx + 2;
+        const title = (r['Título'] || '').trim();
+        const item = title || '(sem título)';
+        const add = (level, msg, value) => issues.push({ row, level, msg, value, item });
+        const hasOther = ['Data', 'Facilitador(a)', 'Imagem'].some(k => String(r[k] || '').trim());
+
+        if (!title) {
+          if (hasOther) add('erro', 'Temática sem título: não aparece no site.');
+          return; // linhas só com hora/link/grupo são modelos vazios
+        }
+        const dateRaw = (r['Data'] || '').trim();
+        const dm = dateRaw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (!dm) { add('erro', 'Data vazia ou fora do formato 25/12/2026: não aparece no site.', dateRaw); return; }
+        if (parseTime(r['Hora']) === null) { add('erro', 'Hora vazia ou inválida: não aparece no site.', r['Hora']); return; }
+        if (!safeUrl(r['Link'])) add('erro', 'Sem link da sala (ou link inválido).', r['Link']);
+        if (!String(r['Imagem'] || '').trim()) add('info', 'Sem imagem: o cartão aparece só com o texto.');
+        if (!String(r['Facilitador(a)'] || '').trim()) add('info', 'Sem facilitador(a): aparece "Não informado".');
+        const t = normalizeThematic(r);
+        if (t && t.instant.getTime() + 30 * 60000 < now.getTime()) add('info', 'Já aconteceu: pode apagar da planilha.', t.dateLabel);
+      });
+      return issues;
+    }
+
+    function checkReflections(rows) {
+      const issues = [];
+      const found = new Map();
+      const citation = /[A-ZÀ-Ý][A-ZÀ-Ý0-9.'’ ]{5,}?,?\s*p{1,2}[áa]?g?\.?\s*\d+(?:\s*[-–]\s*\d+)?\.?/;
+      rows.forEach((r, idx) => {
+        if (rowIsBlank(r)) return;
+        const row = idx + 2;
+        const key = `${String(r['Dia'] || '').trim()}|${normalizeText(r['Mês'])}`;
+        const item = `${r['Dia']} de ${r['Mês']} - ${r['Título'] || ''}`;
+        const add = (level, msg, value) => issues.push({ row, level, msg, value, item });
+        if (found.has(key)) add('aviso', `Dia repetido (também na linha ${found.get(key)}): o site usa a primeira.`);
+        else found.set(key, row);
+        const text = String(r['Texto'] || '');
+        if (!text.trim()) add('erro', 'Reflexão sem texto.');
+        else if (!text.replace(/COMO BILL VÊ/gi, 'NA OPINIÃO DE BILL').match(citation)) {
+          add('info', 'Citação fora do padrão "LIVRO, p. 00": o texto aparece sem a quebra de linha.', text.slice(0, 80) + '...');
+        }
+        const video = String(r['Meditação'] || '').trim();
+        if (video && !embedYouTube(video)) add('aviso', 'Link de meditação não é do YouTube: o vídeo não aparece.', video);
+      });
+      // Dias do ano sem reflexão (inclui 29 de fevereiro)
+      const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      MONTHS.forEach((m, mi) => {
+        for (let d = 1; d <= daysInMonth[mi]; d++) {
+          if (!found.has(`${d}|${normalizeText(m)}`)) {
+            issues.push({ row: 0, level: 'erro', msg: 'Dia sem reflexão: o site mostra "Reflexão do dia não encontrada".', item: `${d} de ${m}` });
+          }
+        }
+      });
+      return issues;
+    }
+
+    Promise.all([fetchSheet('Reuniões'), fetchSheet('Tematicas'), fetchSheet('Reflexões')])
+      .then(([meetings, thematics, reflections]) => {
+        renderIssues('out-reunioes', checkMeetings(meetings), 'Nenhum problema nas reuniões.');
+        renderIssues('out-tematicas', checkThematics(thematics), 'Nenhum problema nas temáticas.');
+        renderIssues('out-reflexoes', checkReflections(reflections), 'Todas as reflexões estão completas.');
+        document.getElementById('summary').innerHTML = `
+          <span class="check-pill lvl-erro">${counts.erro} erros</span>
+          <span class="check-pill lvl-aviso">${counts.aviso} avisos</span>
+          <span class="check-pill lvl-info">${counts.info} informações</span>`;
+      })
+      .catch(err => {
+        console.error(err);
+        document.getElementById('summary').innerHTML = '<p class="lvl-erro">Não foi possível ler a planilha. Verifique a conexão e recarregue.</p>';
+      });
+  </script>
+</body>
+</html>

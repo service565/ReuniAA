@@ -22,6 +22,9 @@ const state = {
   filtered: [],
   page: 1,
   lang: 'PT',
+  dayOffset: 0,   // 0 = hoje, 1 = amanhã...
+  search: '',
+  type: 'ALL',
   thematics: [],
   thematicsById: new Map(),
   reflection: null,
@@ -29,6 +32,12 @@ const state = {
 };
 
 const shareIconSVG = `<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>`;
+
+const bellPath = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path>';
+// Sino em contorno = toque para ativar; sino preenchido = lembrete ativo
+const bellIcon = on => `<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="${on ? 'currentColor' : 'none'}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${bellPath}</svg>`;
+
+const starIcon = on => `<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="${on ? 'currentColor' : 'none'}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
 
 /* ------------------------------------------------------------------ utilitários */
 
@@ -189,6 +198,7 @@ function normalizeMeeting(row) {
     audienceLabel, audienceDays
   };
   meeting.id = hashId(`${rawName}|${start}|${meeting.link}|${daysRaw}`);
+  meeting.types = meetingTypes(meeting);
   return meeting;
 }
 
@@ -215,14 +225,23 @@ function normalizeThematic(row) {
 
 /* ------------------------------------------------------------- carregamento */
 
+// O CSV do Google termina o cabeçalho com colunas vazias ("",""); o PapaParse
+// entende errado e funde o cabeçalho com a 1ª linha (a 1ª reunião sumia).
+// Por isso baixamos o texto e tiramos os campos "" vazios antes de ler.
+function cleanSheetCsv(text) {
+  return text.replace(/(^|,)""(?=,|\r?\n|$)/gm, '$1');
+}
+
+function parseSheet(name, skipEmptyLines) {
+  return fetch(sheetUrl(name))
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(text => Papa.parse(cleanSheetCsv(text), { header: true, skipEmptyLines }).data);
+}
+
 function loadSheet(name, onRows, onError) {
-  Papa.parse(sheetUrl(name), {
-    download: true,
-    header: true,
-    skipEmptyLines: true,
-    complete: results => onRows(results.data),
-    error: err => { console.error(`Erro ao carregar ${name}:`, err); onError(); }
-  });
+  parseSheet(name, true)
+    .then(onRows)
+    .catch(err => { console.error(`Erro ao carregar ${name}:`, err); onError(); });
 }
 
 function loadAll() {
@@ -251,10 +270,51 @@ function loadAll() {
   });
 }
 
-/* ------------------------------------------------------------- reunioes do dia */
+/* ------------------------------------------------------------- reuniões: filtros */
 
-// Situação da reunião agora: null (não aparece), 'upcoming' ou 'live'.
-function meetingStatus(m, now) {
+// Tipos de reunião a partir da coluna "Público" (e do nome, para grupos femininos)
+const MEETING_TYPES = [
+  { key: 'depoimentos', label: 'Depoimentos', re: /depoiment|partilha/ },
+  { key: 'estudo', label: 'Estudo e Literatura', re: /estudo|literatura|passo|tradic|bill|livro|vivendo sobrio|revista|vivencia/ },
+  { key: 'tematica', label: 'Temática', re: /tematic/ },
+  { key: 'meditacao', label: 'Meditação', re: /medita|oracao|prece|reflexao/ },
+  { key: 'novos', label: 'Iniciantes', re: /novos|novatas|iniciante/ },
+  { key: 'feminina', label: 'Feminina', re: /feminin|novatas|mulher/ },
+  { key: 'lgbt', label: 'LGBTQIAPN+', re: /lgbt|homoafet/ },
+  { key: 'hibrida', label: 'Híbrida', re: /hibrid/ }
+];
+
+const WEEKDAYS_LONG = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+function meetingTypes(m) {
+  const text = normalizeText(`${m.audienceLabel} ${m.name}`);
+  return new Set(MEETING_TYPES.filter(t => t.re.test(text)).map(t => t.key));
+}
+
+// "Meus grupos": guardado no aparelho pelo nome do grupo (vale para todos os horários dele)
+function groupKey(m) { return normalizeText(m.name); }
+function getFavorites() {
+  try { return new Set(JSON.parse(localStorage.getItem('favoriteGroups') || '[]')); } catch (e) { return new Set(); }
+}
+function toggleFavorite(id) {
+  const m = state.meetingsById.get(id);
+  if (!m) return;
+  const favs = getFavorites();
+  const key = groupKey(m);
+  const adding = !favs.has(key);
+  if (adding) favs.add(key); else favs.delete(key);
+  try { localStorage.setItem('favoriteGroups', JSON.stringify([...favs])); } catch (e) {}
+  applyFilter(state.lang, true);
+  showToast(adding ? `${m.name} adicionado a Meus grupos ⭐` : `${m.name} removido de Meus grupos`);
+}
+
+// Situação da reunião no dia escolhido: null (não aparece), 'upcoming' ou 'live'.
+function meetingStatus(m, now, dayOffset) {
+  if (dayOffset > 0) {
+    const target = addDaysSP(now, dayOffset);
+    return m.days.has(target.dow) ? { status: 'upcoming', sortKey: m.start } : null;
+  }
   if (m.days.has(now.dow)) {
     if (now.mins < m.start) return { status: 'upcoming', sortKey: m.start };
     if (now.mins < m.end) return { status: 'live', sortKey: m.start };
@@ -276,15 +336,42 @@ function applyFilter(lang, keepPage = false) {
   });
 
   const now = spParts();
+  const favs = getFavorites();
+  const query = normalizeText(state.search);
+
   state.filtered = state.meetings
     .filter(m => lang === 'ALL' || m.lang === lang)
-    .map(m => ({ meeting: m, info: meetingStatus(m, now) }))
+    .filter(m => state.type === 'ALL' || (state.type === 'FAV' ? favs.has(groupKey(m)) : m.types.has(state.type)))
+    .filter(m => !query || normalizeText(`${m.name} ${m.audienceLabel}`).includes(query))
+    .map(m => ({ meeting: m, info: meetingStatus(m, now, state.dayOffset), fav: favs.has(groupKey(m)) }))
     .filter(x => x.info)
-    .sort((a, b) => a.info.sortKey - b.info.sortKey || a.meeting.name.localeCompare(b.meeting.name));
+    .sort((a, b) => (b.fav - a.fav) || (a.info.sortKey - b.info.sortKey) || a.meeting.name.localeCompare(b.meeting.name));
 
   const totalPages = Math.max(1, Math.ceil(state.filtered.length / ITEMS_PER_PAGE));
   state.page = Math.min(state.page, totalPages);
+  renderControls(now);
   renderPage(now);
+}
+
+// Título, abas de dia e filtros de tipo
+function renderControls(now) {
+  const target = addDaysSP(now, state.dayOffset);
+  const title = state.dayOffset === 0 ? 'Reuniões Restantes Hoje'
+    : state.dayOffset === 1 ? `Reuniões de Amanhã (${pad2(target.day)}/${pad2(target.month)})`
+    : `Reuniões de ${WEEKDAYS_LONG[target.dow]} (${pad2(target.day)}/${pad2(target.month)})`;
+  document.getElementById('meetings-title').textContent = title;
+
+  const dayTabs = document.getElementById('day-tabs');
+  dayTabs.innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const d = addDaysSP(now, i);
+    const label = i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : `${WEEKDAYS_SHORT[d.dow]} ${pad2(d.day)}`;
+    return `<button type="button" class="chip" data-day="${i}" aria-pressed="${i === state.dayOffset}">${label}</button>`;
+  }).join('');
+
+  const typeBox = document.getElementById('type-filters');
+  const chips = [{ key: 'ALL', label: 'Todos os tipos' }, { key: 'FAV', label: '⭐ Meus grupos' }, ...MEETING_TYPES];
+  typeBox.innerHTML = chips.map(t =>
+    `<button type="button" class="chip" data-type="${t.key}" aria-pressed="${t.key === state.type}">${t.label}</button>`).join('');
 }
 
 function localTimeHint(minsSP) {
@@ -293,10 +380,21 @@ function localTimeHint(minsSP) {
   return ` <span class="local-time">(${fmtMins(minsSP + diff)} no seu horário)</span>`;
 }
 
-function audienceTag(m, now) {
+function audienceTag(m, dow) {
   if (!m.audienceLabel) return '';
-  if (m.audienceDays && !m.audienceDays.has(now.dow)) return '';
+  if (m.audienceDays && !m.audienceDays.has(dow)) return '';
   return `<span class="audience-label">${escapeHtml(m.audienceLabel)}</span>`;
+}
+
+function emptyMessage() {
+  if (state.type === 'FAV' && getFavorites().size === 0) {
+    return 'Você ainda não tem grupos salvos. Toque na estrela ☆ de uma reunião para adicioná-la a Meus grupos.';
+  }
+  if (state.search) return `Nenhuma reunião encontrada para "${escapeHtml(state.search)}" neste dia.`;
+  if (state.type !== 'ALL') return 'Nenhuma reunião deste tipo neste dia. Tente "Todos os tipos" ou outro idioma.';
+  return state.dayOffset === 0
+    ? 'Nenhuma reunião restante para o dia de hoje neste idioma. Veja as reuniões de amanhã.'
+    : 'Nenhuma reunião neste dia e idioma.';
 }
 
 function renderPage(now = spParts()) {
@@ -305,17 +403,18 @@ function renderPage(now = spParts()) {
   pager.innerHTML = '';
 
   if (state.filtered.length === 0) {
-    list.innerHTML = '<li>Nenhuma reunião restante para o dia de hoje neste idioma.</li>';
+    list.innerHTML = `<li class="empty-item">${emptyMessage()}</li>`;
     return;
   }
 
   const reminders = getReminders();
+  const targetDow = addDaysSP(now, state.dayOffset).dow;
   const startIndex = (state.page - 1) * ITEMS_PER_PAGE;
   const pageItems = state.filtered.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const flags = { PT: ['br', 'BR'], EN: ['gb', 'UK'], ES: ['es', 'ES'] };
 
-  list.innerHTML = pageItems.map(({ meeting: m, info }) => {
+  list.innerHTML = pageItems.map(({ meeting: m, info, fav }) => {
     const [flagCode, flagAlt] = flags[m.lang];
     const live = info.status === 'live';
     const hasReminder = reminders.includes(m.id);
@@ -325,21 +424,22 @@ function renderPage(now = spParts()) {
       : `<span class="btn-join btn-disabled">Sem link</span>`;
 
     return `
-      <li class="${live ? 'is-live' : ''}" data-id="${m.id}">
+      <li class="${live ? 'is-live' : ''} ${fav ? 'is-fav' : ''}" data-id="${m.id}">
         <div class="meeting-info">
           <img src="https://flagcdn.com/w20/${flagCode}.png" alt="${flagAlt}" class="flag-icon">
           <div class="meeting-text-container">
             <div class="meeting-title-line">
               <span><strong>${fmtMins(m.start)} às ${fmtMins(m.end)}</strong>${localTimeHint(m.start)} - ${escapeHtml(m.name)}</span>
               ${live ? '<span class="live-tag">Acontecendo agora</span>' : ''}
-              ${audienceTag(m, now)}
+              ${audienceTag(m, targetDow)}
             </div>
             ${passwordHtml}
           </div>
         </div>
         <div class="meeting-actions">
+          <button type="button" class="icon-btn fav-btn ${fav ? 'is-on' : ''}" data-action="favorite" data-id="${m.id}" aria-pressed="${fav}" title="${fav ? 'Remover de Meus grupos' : 'Adicionar a Meus grupos'}" aria-label="${fav ? 'Remover' : 'Adicionar'} ${escapeHtml(m.name)} ${fav ? 'de' : 'a'} Meus grupos">${starIcon(fav)}</button>
           <button type="button" class="icon-btn" data-action="calendar" data-id="${m.id}" title="Salvar na agenda" aria-label="Salvar ${escapeHtml(m.name)} na agenda">📅</button>
-          <button type="button" class="icon-btn ${hasReminder ? 'is-on' : ''}" data-action="reminder" data-id="${m.id}" aria-pressed="${hasReminder}" title="${hasReminder ? 'Lembrete ativado' : 'Lembrar 10 min antes'}" aria-label="Lembrete para ${escapeHtml(m.name)}">${hasReminder ? '🔔' : '🔕'}</button>
+          <button type="button" class="icon-btn ${hasReminder ? 'is-on' : ''}" data-action="reminder" data-id="${m.id}" aria-pressed="${hasReminder}" title="${hasReminder ? 'Lembrete ativado (toque para desativar)' : 'Me lembrar 10 min antes'}" aria-label="Lembrete para ${escapeHtml(m.name)}">${bellIcon(hasReminder)}</button>
           ${joinHtml}
         </div>
       </li>`;
@@ -357,7 +457,7 @@ function renderPage(now = spParts()) {
 function changePage(dir) {
   state.page += dir;
   renderPage();
-  document.getElementById('meetings-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('meetings-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* ------------------------------------------------------------- reflexão diária */
@@ -487,7 +587,7 @@ function renderThematics() {
           <div class="thematic-actions">
             ${join}
             <button type="button" class="btn-action btn-calendar-link" data-action="calendar" data-id="${t.id}">📅 Salvar na agenda</button>
-            <button type="button" class="btn-action btn-reminder ${hasReminder ? 'is-on' : ''}" data-action="reminder" data-id="${t.id}" aria-pressed="${hasReminder}">${hasReminder ? '🔔 Lembrete ativo' : '🔕 Lembrar'}</button>
+            <button type="button" class="btn-action btn-reminder ${hasReminder ? 'is-on' : ''}" data-action="reminder" data-id="${t.id}" aria-pressed="${hasReminder}">${bellIcon(hasReminder)} ${hasReminder ? 'Lembrete ativo' : 'Me lembrar'}</button>
           </div>
         </div>
       </div>`;
@@ -790,6 +890,32 @@ function shareThematic(id) {
     });
 }
 
+/* ------------------------------------------------------------- primeira vez */
+
+function openFirstTimeSheet() {
+  openSheet('Primeira vez no AA?', `
+    <p>Seja bem-vindo(a). Para participar, o único requisito é o desejo de parar de beber. Não se paga nada e ninguém precisa se identificar.</p>
+    <h4 class="sheet-subtitle">Como funciona uma reunião online</h4>
+    <ul class="install-steps">
+      <li>Escolha um horário na lista e toque em <strong>Acessar Sala</strong>. Abre o Google Meet ou o Zoom.</li>
+      <li>Você pode entrar só para ouvir, com câmera e microfone desligados.</li>
+      <li>Quem fala costuma se apresentar só pelo primeiro nome. O que é dito na reunião fica na reunião.</li>
+      <li>Algumas salas pedem senha. Quando tem, ela aparece em vermelho embaixo do nome.</li>
+      <li>Entre alguns minutos antes. Se a sala estiver fechada, espere ou tente outro horário.</li>
+    </ul>
+    <h4 class="sheet-subtitle">Por onde começar</h4>
+    <ul class="install-steps">
+      <li><strong>Iniciantes:</strong> reuniões pensadas para quem está chegando.</li>
+      <li><strong>Depoimentos:</strong> os membros contam a própria experiência.</li>
+      <li><strong>Estudo e Literatura:</strong> leitura e conversa sobre os livros de A.A.</li>
+      <li><strong>Feminina</strong> e <strong>LGBTQIAPN+:</strong> grupos com público específico.</li>
+    </ul>
+    <div class="sheet-actions">
+      <button type="button" class="btn-primary" data-action="show-newcomers">Ver reuniões para iniciantes</button>
+      <a class="btn-secondary" href="https://www.aa.org.br/" target="_blank" rel="noopener">Site oficial do AA Brasil</a>
+    </div>`);
+}
+
 /* ------------------------------------------------------------- instalação (PWA) */
 
 let deferredInstallPrompt = null;
@@ -801,59 +927,102 @@ function isIOS() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-function installDismissedRecently() {
-  try {
-    const ts = Number(localStorage.getItem('installDismissed') || 0);
-    return Date.now() - ts < 14 * 86400000;
-  } catch (e) { return false; }
-}
+let justInstalled = false;
 
-function updateInstallUi() {
-  const standalone = isStandalone();
-  document.querySelector('.floating-install-btn').hidden = standalone;
-  const banner = document.getElementById('install-banner');
-  banner.hidden = standalone || installDismissedRecently() || !(deferredInstallPrompt || isIOS());
-  document.body.classList.toggle('has-install-banner', !banner.hidden);
-}
-
-async function installApp() {
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    const choice = await deferredInstallPrompt.userChoice.catch(() => null);
-    deferredInstallPrompt = null;
-    if (choice && choice.outcome === 'accepted') showToast('App instalado! Procure "Reuniões AA" na tela inicial.');
-    updateInstallUi();
-    return;
-  }
-
-  if (isIOS()) {
-    openSheet('Instalar no iPhone', `
+// Janela única do botão lateral: passo 1 instalar, passo 2 ativar notificações.
+function installSheetHtml() {
+  let installStep;
+  if (isStandalone() || justInstalled) {
+    installStep = '<p class="step-done">✅ App instalado. Procure "Reuniões AA" na tela inicial.</p>';
+  } else if (deferredInstallPrompt) {
+    installStep = '<button type="button" class="btn-primary btn-block" data-action="do-install">Instalar agora</button>';
+  } else if (isIOS()) {
+    installStep = `
       <ol class="install-steps">
         <li>Toque em <strong>Compartilhar</strong> <span class="ios-share" aria-hidden="true">⬆︎</span> na barra do Safari.</li>
-        <li>Role e toque em <strong>Adicionar à Tela de Início</strong>.</li>
-        <li>Toque em <strong>Adicionar</strong>. O ícone do AA aparece na tela inicial.</li>
+        <li>Toque em <strong>Adicionar à Tela de Início</strong> e depois em <strong>Adicionar</strong>.</li>
+        <li>Abra o app pelo ícone do AA na tela inicial.</li>
       </ol>
-      <p class="sheet-note">Se o botão não aparecer, abra este site no Safari.</p>`);
-    return;
+      <p class="sheet-note">Se a opção não aparecer, abra este site no Safari.</p>`;
+  } else {
+    installStep = `
+      <ol class="install-steps">
+        <li><strong>Android (Chrome):</strong> toque nos 3 pontinhos ⋮ e escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
+        <li><strong>Computador (Chrome/Edge):</strong> clique no ícone de instalar na barra de endereço.</li>
+      </ol>`;
   }
 
-  openSheet('Instalar o app', `
-    <ol class="install-steps">
-      <li><strong>Android (Chrome):</strong> toque nos 3 pontinhos ⋮ e escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
-      <li><strong>Computador (Chrome/Edge):</strong> clique no ícone de instalar na barra de endereço.</li>
-    </ol>`);
+  let notifyStep;
+  if (!('Notification' in window)) {
+    notifyStep = isIOS() && !isStandalone()
+      ? '<p class="sheet-note">No iPhone, as notificações ficam disponíveis depois de instalar o app (passo 1). Abra o app pela tela inicial e toque neste botão de novo.</p>'
+      : '<p class="sheet-note">Este navegador não permite notificações. Use 📅 <strong>Salvar na agenda</strong> nas reuniões para receber o aviso.</p>';
+  } else if (Notification.permission === 'granted') {
+    notifyStep = '<p class="step-done">✅ Notificações ativadas.</p>';
+  } else if (Notification.permission === 'denied') {
+    notifyStep = '<p class="sheet-note">As notificações estão bloqueadas. Para liberar, toque no cadeado ao lado do endereço (ou nas configurações do app) e permita "Notificações".</p>';
+  } else {
+    notifyStep = '<button type="button" class="btn-primary btn-block" data-action="enable-notifications">Ativar notificações</button>';
+  }
+
+  return `
+    <p class="sheet-note">Acesso pela tela inicial, funciona sem internet e avisa antes das suas reuniões.</p>
+    <div class="install-step">
+      <h4><span class="step-num">1</span> Instalar</h4>
+      ${installStep}
+    </div>
+    <div class="install-step">
+      <h4><span class="step-num">2</span> Notificações</h4>
+      ${notifyStep}
+    </div>
+    <div class="install-step">
+      <h4><span class="step-num">3</span> Escolher as reuniões</h4>
+      <p class="sheet-note">Toque no sino 🔔 ao lado de qualquer reunião para ser avisado ${REMINDER_MINUTES} minutos antes, ou em 📅 para salvar na agenda do celular (avisa mesmo com o celular bloqueado).</p>
+    </div>`;
+}
+
+function installApp() {
+  openSheet('Instalar o app', installSheetHtml());
+}
+
+function refreshInstallSheet() {
+  if (!document.getElementById('sheet').hidden && document.getElementById('sheet-title').textContent === 'Instalar o app') {
+    document.getElementById('sheet-body').innerHTML = installSheetHtml();
+  }
+}
+
+async function doInstall() {
+  if (!deferredInstallPrompt) return refreshInstallSheet();
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+  deferredInstallPrompt = null;
+  if (choice && choice.outcome === 'accepted') justInstalled = true;
+  refreshInstallSheet();
+}
+
+async function enableNotifications() {
+  if (!('Notification' in window)) return refreshInstallSheet();
+  const permission = await Notification.requestPermission();
+  if (permission === 'granted') {
+    notify('Notificações ativadas 🔔', {
+      body: `Você será avisado ${REMINDER_MINUTES} minutos antes das reuniões marcadas com o sino.`,
+      icon: 'icons/icon-192.png',
+      tag: 'notifications-enabled'
+    });
+  }
+  refreshInstallSheet();
 }
 
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredInstallPrompt = e;
-  updateInstallUi();
+  refreshInstallSheet();
 });
 
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
-  updateInstallUi();
-  showToast('App instalado! Procure "Reuniões AA" na tela inicial.');
+  justInstalled = true;
+  refreshInstallSheet();
 });
 
 /* ------------------------------------------------------------- tema claro/escuro */
@@ -910,6 +1079,12 @@ document.addEventListener('click', e => {
   const langBtn = e.target.closest('[data-lang]');
   if (langBtn) { applyFilter(langBtn.dataset.lang); return; }
 
+  const dayBtn = e.target.closest('[data-day]');
+  if (dayBtn) { state.dayOffset = Number(dayBtn.dataset.day); applyFilter(state.lang); return; }
+
+  const typeBtn = e.target.closest('[data-type]');
+  if (typeBtn) { state.type = typeBtn.dataset.type; applyFilter(state.lang); return; }
+
   if (e.target.closest('[data-close-sheet]')) setTimeout(closeSheet, 100);
 
   const el = e.target.closest('[data-action]');
@@ -921,23 +1096,38 @@ document.addEventListener('click', e => {
     case 'calendar': openCalendarSheet(id); break;
     case 'ics': { const ev = calendarEvent(id); if (ev) downloadIcs(ev, id); closeSheet(); break; }
     case 'reminder': toggleReminder(id); break;
+    case 'favorite': toggleFavorite(id); break;
+    case 'first-time': openFirstTimeSheet(); break;
+    case 'show-newcomers':
+      closeSheet();
+      state.type = 'novos';
+      applyFilter('ALL');
+      document.getElementById('meetings-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      break;
     case 'speak': speak(); break;
     case 'stop-speak': stopSpeaking(); break;
     case 'share-reflection': shareReflection(); break;
     case 'share-thematic': shareThematic(id); break;
     case 'share-page': sharePage(); break;
-    case 'install': closeSheet(); installApp(); break;
-    case 'dismiss-install':
-      try { localStorage.setItem('installDismissed', String(Date.now())); } catch (err) {}
-      updateInstallUi();
-      break;
+    case 'install': installApp(); break;
+    case 'do-install': doInstall(); break;
+    case 'enable-notifications': enableNotifications(); break;
     case 'toggle-theme': toggleTheme(); break;
     case 'close-sheet': closeSheet(); break;
   }
 });
 
+// Busca: filtra enquanto digita (com pequena pausa)
+let searchTimer = null;
+document.addEventListener('input', e => {
+  if (e.target.id !== 'meeting-search') return;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { state.search = e.target.value.trim(); applyFilter(state.lang); }, 200);
+});
+
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !document.getElementById('sheet').hidden) closeSheet();
+  const sheet = document.getElementById('sheet');
+  if (e.key === 'Escape' && sheet && !sheet.hidden) closeSheet();
 });
 
 // Atualiza a lista a cada minuto e recarrega a planilha quando vira o dia em Brasília.
@@ -949,8 +1139,12 @@ function tick() {
     checkReminders();
   }
 }
-setInterval(tick, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+// Só a página principal tem a lista (a página verificar.html reaproveita as funções deste arquivo)
+const IS_MAIN_PAGE = !!document.getElementById('meetings-list');
+if (IS_MAIN_PAGE) {
+  setInterval(tick, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+}
 
 /* ------------------------------------------------------------- início */
 
@@ -963,8 +1157,7 @@ function init() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker não registrado:', err));
   }
-  updateInstallUi();
   loadAll();
 }
 
-init();
+if (IS_MAIN_PAGE) init();
