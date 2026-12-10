@@ -42,7 +42,7 @@
     gtag('config', 'G-D9M2TCHB20');
   </script>
 
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
   <div class="container">
@@ -62,12 +62,13 @@
           <input type="search" id="meeting-search" placeholder="Buscar grupo ou tipo de reunião" aria-label="Buscar grupo ou tipo de reunião" autocomplete="off">
         </div>
         <div class="filters" role="group" aria-label="Filtrar por idioma">
-          <button type="button" data-lang="PT" aria-pressed="true"><img src="https://flagcdn.com/w20/br.png" alt="" class="btn-flag"> Português</button>
-          <button type="button" data-lang="EN" aria-pressed="false"><img src="https://flagcdn.com/w20/gb.png" alt="" class="btn-flag"> English</button>
-          <button type="button" data-lang="ES" aria-pressed="false"><img src="https://flagcdn.com/w20/es.png" alt="" class="btn-flag"> Español</button>
+          <button type="button" data-lang="PT" aria-pressed="true" aria-label="Português" title="Português"><img src="https://flagcdn.com/w20/br.png" alt="" class="btn-flag"><span class="lang-text">Português</span></button>
+          <button type="button" data-lang="EN" aria-pressed="false" aria-label="English" title="English"><img src="https://flagcdn.com/w20/gb.png" alt="" class="btn-flag"><span class="lang-text">English</span></button>
+          <button type="button" data-lang="ES" aria-pressed="false" aria-label="Español" title="Español"><img src="https://flagcdn.com/w20/es.png" alt="" class="btn-flag"><span class="lang-text">Español</span></button>
           <button type="button" data-lang="ALL" aria-pressed="false">Todas</button>
         </div>
-        <div id="type-filters" class="chip-row" role="group" aria-label="Filtrar por tipo de reunião"></div>
+        <button type="button" id="type-toggle" class="type-toggle" data-action="toggle-types" aria-expanded="false" aria-controls="type-filters">Filtrar por tipo</button>
+        <div id="type-filters" class="chip-row" role="group" aria-label="Filtrar por tipo de reunião" hidden></div>
         <ul id="meetings-list">
           <li><em>Carregando reuniões...</em></li>
         </ul>
@@ -117,6 +118,6 @@
   </button>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="script.js?v=20"></script>
+  <script src="script.js?v=22"></script>
 </body>
 </html>

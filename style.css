@@ -860,3 +860,44 @@ button:focus-visible, a:focus-visible {
 .tp-dow { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.85; }
 .tp-date { font-size: 1.35rem; font-weight: 700; }
 .tp-time { font-size: 1.1rem; opacity: 0.95; }
+
+.type-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.type-toggle:hover { border-color: var(--accent); }
+.type-toggle.is-active { border-color: var(--accent); color: var(--accent); }
+.type-toggle-arrow { font-size: 0.8em; }
+#type-filters[hidden] { display: none; }
+
+.dc-short { display: none; }
+
+@media (max-width: 600px) {
+  /* Dias: uma linha só, estilo calendário */
+  #day-tabs {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .day-chip { padding: 4px 0; border-radius: 10px; }
+  .day-chip .dc-full { display: none; }
+  .day-chip .dc-short { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+  .day-chip .dc-short small { font-size: 0.68rem; text-transform: uppercase; opacity: 0.85; }
+  .day-chip .dc-short b { font-size: 0.95rem; }
+
+  /* Idiomas: só a bandeira, numa linha */
+  .filters { flex-wrap: nowrap; gap: 6px; margin-bottom: 10px; }
+  .filters button { flex: 1; padding: 7px 6px; display: inline-flex; align-items: center; justify-content: center; }
+  .filters .lang-text { display: none; }
+  .filters .btn-flag { width: 22px; margin: 0; }
+}

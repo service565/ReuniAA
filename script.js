@@ -365,13 +365,22 @@ function renderControls(now) {
   dayTabs.innerHTML = Array.from({ length: 7 }, (_, i) => {
     const d = addDaysSP(now, i);
     const label = i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : `${WEEKDAYS_SHORT[d.dow]} ${pad2(d.day)}`;
-    return `<button type="button" class="chip" data-day="${i}" aria-pressed="${i === state.dayOffset}">${label}</button>`;
+    const short = i === 0 ? 'Hoje' : WEEKDAYS_SHORT[d.dow];
+    return `<button type="button" class="chip day-chip" data-day="${i}" aria-pressed="${i === state.dayOffset}" aria-label="${label}"><span class="dc-full">${label}</span><span class="dc-short"><small>${short}</small><b>${pad2(d.day)}</b></span></button>`;
   }).join('');
 
   const typeBox = document.getElementById('type-filters');
   const chips = [{ key: 'ALL', label: 'Todos os tipos' }, { key: 'FAV', label: '⭐ Meus grupos' }, ...MEETING_TYPES];
   typeBox.innerHTML = chips.map(t =>
     `<button type="button" class="chip" data-type="${t.key}" aria-pressed="${t.key === state.type}">${t.label}</button>`).join('');
+  const toggle = document.getElementById('type-toggle');
+  if (toggle) {
+    const active = chips.find(t => t.key === state.type);
+    const open = !typeBox.hidden;
+    toggle.innerHTML = `Filtrar por tipo${state.type !== 'ALL' && active ? `: <strong>${active.label}</strong>` : ''} <span class="type-toggle-arrow">${open ? '▴' : '▾'}</span>`;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.classList.toggle('is-active', state.type !== 'ALL');
+  }
 }
 
 function localTimeHint(minsSP) {
@@ -1094,7 +1103,7 @@ document.addEventListener('click', e => {
   if (dayBtn) { state.dayOffset = Number(dayBtn.dataset.day); applyFilter(state.lang); return; }
 
   const typeBtn = e.target.closest('[data-type]');
-  if (typeBtn) { state.type = typeBtn.dataset.type; applyFilter(state.lang); return; }
+  if (typeBtn) { state.type = typeBtn.dataset.type; document.getElementById('type-filters').hidden = true; applyFilter(state.lang); return; }
 
   if (e.target.closest('[data-close-sheet]')) setTimeout(closeSheet, 100);
 
@@ -1123,6 +1132,12 @@ document.addEventListener('click', e => {
     case 'install': installApp(); break;
     case 'do-install': doInstall(); break;
     case 'enable-notifications': enableNotifications(); break;
+    case 'toggle-types': {
+      const box = document.getElementById('type-filters');
+      box.hidden = !box.hidden;
+      renderControls(spParts());
+      break;
+    }
     case 'toggle-theme': toggleTheme(); break;
     case 'close-sheet': closeSheet(); break;
   }
