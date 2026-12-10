@@ -779,17 +779,15 @@ button:focus-visible, a:focus-visible {
 
 .chip-row {
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 2px 2px 8px;
-  margin-bottom: 8px;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px;
+  margin-bottom: 10px;
 }
 
 .chip {
   flex-shrink: 0;
-  padding: 7px 14px;
+  padding: 6px 12px;
   border-radius: 20px;
   border: 1px solid var(--border);
   background: var(--card-bg);
@@ -841,4 +839,8 @@ button:focus-visible, a:focus-visible {
 .sheet-subtitle {
   margin: 16px 0 6px;
   color: var(--primary);
+}
+
+@media (max-width: 480px) {
+  .chip { padding: 5px 10px; font-size: 0.85rem; }
 }
