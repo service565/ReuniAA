@@ -1,21 +1,60 @@
+/* ============================== Tema claro (padrão) ============================== */
 :root {
   --primary: #2c3e50;
+  --primary-contrast: #ffffff;
   --bg: #f4f7f6;
   --card-bg: #ffffff;
+  --text: #2d3436;
+  --muted: #636e72;
   --border: #e1e8ed;
-  --accent: #3498db;
-  --calendar-color: #e67e22;
-  --danger: #c0392b;
+  --accent: #1f74b5;
+  --accent-contrast: #ffffff;
+  --calendar-color: #c4590f;
+  --success: #1e8449;
+  --danger: #b03a2e;
+  --danger-bg: #fdf2f2;
   --label-bg: #e8f4f8;
-  --label-color: #2980b9;
+  --label-color: #1f6f9f;
+  --live-bg: #eafaf1;
+  --hover-bg: #f4f7f6;
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  --overlay: rgba(0, 0, 0, 0.45);
+  color-scheme: light;
 }
+
+/* ============================== Tema escuro ============================== */
+[data-theme="dark"] {
+  --primary: #e3e9ef;
+  --primary-contrast: #121a22;
+  --bg: #0f151b;
+  --card-bg: #18212b;
+  --text: #dde4ea;
+  --muted: #9aa8b5;
+  --border: #2a3743;
+  --accent: #4ea3e6;
+  --accent-contrast: #0b1620;
+  --calendar-color: #f0954a;
+  --success: #4cc985;
+  --danger: #ff8a7a;
+  --danger-bg: #3a2023;
+  --label-bg: #1d3443;
+  --label-color: #8cc8ee;
+  --live-bg: #16302a;
+  --hover-bg: #212c37;
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --overlay: rgba(0, 0, 0, 0.65);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   background-color: var(--bg);
-  color: #333;
+  color: var(--text);
   margin: 0;
   padding: 20px;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 .container {
@@ -23,15 +62,38 @@ body {
   margin: 0 auto;
 }
 
+/* ============================== Cabeçalho ============================== */
 .main-header {
+  position: relative;
   text-align: center;
   margin-bottom: 20px;
 }
 
 .header-logo {
-  max-height: 120px;
+  width: 120px;
+  height: 120px;
   margin-bottom: 10px;
+  border-radius: 50%;
+  background: #fff; /* logo tem fundo branco: mantém o círculo bonito no escuro */
 }
+
+.theme-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  font-size: 1.2em;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.theme-toggle:hover { background: var(--hover-bg); }
+.theme-icon-light { display: none; }
+[data-theme="dark"] .theme-icon-light { display: inline; }
+[data-theme="dark"] .theme-icon-dark { display: none; }
 
 h1, h2 {
   color: var(--primary);
@@ -42,9 +104,11 @@ a {
   color: var(--accent);
   text-decoration: none;
 }
+a:hover { text-decoration: underline; }
 
-a:hover {
-  text-decoration: underline;
+button:focus-visible, a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .layout-grid {
@@ -59,10 +123,17 @@ a:hover {
   border-radius: 8px;
   padding: 20px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  box-shadow: var(--shadow);
+  min-width: 0;
 }
 
-/* Reflexão Diária e Ações de Áudio/Compartilhamento */
+.timezone-note {
+  font-size: 0.85em;
+  color: var(--muted);
+  margin: -6px 0 12px;
+}
+
+/* ============================== Reflexão diária ============================== */
 #daily-reflection {
   font-size: 0.95em;
   line-height: 1.5;
@@ -78,7 +149,7 @@ a:hover {
 
 .btn-reflection {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-contrast);
   border: none;
   padding: 8px 12px;
   border-radius: 4px;
@@ -88,15 +159,12 @@ a:hover {
   transition: opacity 0.2s;
   height: 34px;
 }
-
-.btn-reflection:hover {
-  opacity: 0.9;
-}
+.btn-reflection:hover { opacity: 0.9; }
 
 .btn-share-icon-circle {
   background: transparent;
-  border: 2px solid #bdc3c7;
-  color: #7f8c8d;
+  border: 2px solid var(--border);
+  color: var(--muted);
   border-radius: 50%;
   width: 34px;
   height: 34px;
@@ -108,21 +176,52 @@ a:hover {
   transition: all 0.2s;
   flex-shrink: 0;
 }
-
 .btn-share-icon-circle:hover {
   border-color: var(--accent);
   color: var(--accent);
-  background-color: #f4f7f6;
+  background-color: var(--hover-bg);
 }
 
-/* Filtros de Idioma */
+.meditation-divider {
+  border: 0;
+  height: 1px;
+  background: var(--border);
+  margin: 25px 0 15px 0;
+}
+
+.meditation-title {
+  font-size: 1.1em;
+  color: var(--primary);
+  margin: 0 0 10px 0;
+}
+
+.video-responsive {
+  position: relative;
+  padding-bottom: 56.25%; /* 16:9 */
+  height: 0;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.video-responsive iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* ============================== Filtros de idioma ============================== */
 .filters {
   margin-bottom: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .filters button {
   padding: 8px 16px;
-  margin-right: 10px;
   border: 1px solid var(--primary);
   background: transparent;
   color: var(--primary);
@@ -130,12 +229,14 @@ a:hover {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  font-size: 0.95em;
 }
-
-.filters button:hover {
+.filters button:hover,
+.filters button[aria-pressed="true"] {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-contrast);
 }
+.filters button[aria-pressed="true"] { font-weight: bold; }
 
 .btn-flag {
   width: 16px;
@@ -144,14 +245,16 @@ a:hover {
 
 .flag-icon {
   width: 20px;
-  margin-right: 8px;
+  margin: 3px 8px 0 0;
+  flex-shrink: 0;
 }
 
-/* Lista de Reuniões Diárias */
+/* ============================== Lista de reuniões ============================== */
 #meetings-list {
   list-style-type: none;
   padding: 0;
-  min-height: 450px; 
+  margin: 0;
+  min-height: 450px;
 }
 
 #meetings-list li {
@@ -162,15 +265,16 @@ a:hover {
   align-items: center;
   gap: 10px;
 }
-
-#meetings-list li:last-child {
-  border-bottom: none;
+#meetings-list li:last-child { border-bottom: none; }
+#meetings-list li.is-live {
+  box-shadow: inset 3px 0 0 var(--success);
 }
 
 .meeting-info {
   display: flex;
   align-items: flex-start;
   flex: 1;
+  min-width: 0;
 }
 
 .meeting-text-container {
@@ -178,6 +282,8 @@ a:hover {
   flex-direction: column;
   gap: 4px;
   width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .meeting-title-line {
@@ -185,6 +291,11 @@ a:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.local-time {
+  color: var(--muted);
+  font-size: 0.85em;
 }
 
 .audience-label {
@@ -200,34 +311,71 @@ a:hover {
   white-space: nowrap;
 }
 
+.live-tag {
+  font-size: 0.72em;
+  font-weight: bold;
+  color: var(--success);
+  background: var(--live-bg);
+  padding: 2px 8px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .meeting-password {
   font-size: 0.85em;
   color: var(--danger);
   margin-top: 2px;
   font-weight: bold;
-  background-color: #fdf2f2;
+  background-color: var(--danger-bg);
   padding: 2px 6px;
   border-radius: 4px;
   display: inline-block;
   width: fit-content;
 }
 
+.meeting-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  cursor: pointer;
+  font-size: 1em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.icon-btn:hover { background: var(--hover-bg); border-color: var(--accent); }
+.icon-btn.is-on { border-color: var(--calendar-color); background: var(--hover-bg); }
+
 .btn-join {
   background-color: var(--accent);
-  color: #fff !important;
-  padding: 6px 12px;
+  color: var(--accent-contrast) !important;
+  padding: 8px 12px;
   border-radius: 4px;
   font-size: 0.9em;
   font-weight: bold;
   white-space: nowrap;
 }
-
 .btn-join:hover {
   opacity: 0.9;
   text-decoration: none !important;
 }
+.btn-disabled {
+  background: var(--border);
+  color: var(--muted) !important;
+}
 
-/* Paginação */
+/* ============================== Paginação ============================== */
 .pagination {
   display: flex;
   justify-content: center;
@@ -237,19 +385,19 @@ a:hover {
 }
 
 .pagination button {
-  padding: 5px 15px;
+  padding: 6px 15px;
   border: 1px solid var(--primary);
-  background: #fff;
+  background: var(--card-bg);
+  color: var(--primary);
   cursor: pointer;
   border-radius: 4px;
 }
-
 .pagination button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Galeria de Reuniões Temáticas */
+/* ============================== Temáticas ============================== */
 .thematic-banner {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -257,15 +405,21 @@ a:hover {
   padding-bottom: 10px;
 }
 
+.empty-note {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--muted);
+}
+
 .thematic-card {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 20px;
-  background: #fff;
+  background: var(--card-bg);
   display: flex;
   flex-direction: column;
   gap: 15px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  box-shadow: var(--shadow);
 }
 
 .thematic-card img {
@@ -280,9 +434,10 @@ a:hover {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 12px;
 }
 
-.thematic-details > div {
+.thematic-details > div:first-child {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -305,6 +460,7 @@ a:hover {
   gap: 8px;
   font-size: 1.2em;
   color: var(--primary);
+  overflow-wrap: anywhere;
 }
 
 .thematic-tag {
@@ -318,7 +474,7 @@ a:hover {
 }
 
 .thematic-tag-agora {
-  background-color: #27ae60;
+  background-color: #1e8449;
   animation: pulse-agora 1.5s infinite;
 }
 
@@ -327,13 +483,8 @@ a:hover {
   50% { opacity: 0.6; }
 }
 
-.thematic-tag-hoje {
-  background-color: var(--danger);
-}
-
-.thematic-tag-amanha {
-  background-color: var(--calendar-color);
-}
+.thematic-tag-hoje { background-color: #b03a2e; }
+.thematic-tag-amanha { background-color: #c4590f; }
 
 .thematic-card p {
   margin: 4px 0;
@@ -343,44 +494,49 @@ a:hover {
 .thematic-actions {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .btn-action {
-  flex: 1;
+  flex: 1 1 auto;
   text-align: center;
-  padding: 8px 12px;
+  padding: 9px 12px;
   font-size: 0.85em;
   border-radius: 4px;
+  border: none;
   color: #fff;
   text-decoration: none;
   font-weight: bold;
+  cursor: pointer;
+  font-family: inherit;
 }
-
-.btn-meeting-link {
-  background-color: var(--accent);
-}
-
-.btn-calendar-link {
-  background-color: var(--calendar-color);
-}
-
 .btn-action:hover {
   opacity: 0.9;
   text-decoration: none;
 }
 
-/* Botões Flutuantes (Download e Partilhar) */
+.btn-meeting-link { background-color: var(--accent); color: var(--accent-contrast); }
+.btn-calendar-link { background-color: var(--calendar-color); color: #fff; }
+[data-theme="dark"] .btn-calendar-link { color: #1a0e04; }
+.btn-reminder {
+  background: transparent;
+  color: var(--primary);
+  border: 1px solid var(--border);
+}
+.btn-reminder.is-on { border-color: var(--calendar-color); }
+
+/* ============================== Botões flutuantes ============================== */
 .floating-btn {
   position: fixed;
   right: 30px;
   background-color: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
   border: none;
   border-radius: 50%;
   width: 50px;
   height: 50px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   z-index: 1000;
   display: flex;
@@ -389,93 +545,216 @@ a:hover {
   transition: transform 0.2s ease, opacity 0.2s ease;
   padding: 0;
 }
-
+.floating-btn[hidden] { display: none; }
 .floating-btn:hover {
   opacity: 0.9;
   transform: translateY(-3px);
 }
 
-.floating-share-btn {
-  bottom: 30px;
-}
-
+.floating-share-btn { bottom: 30px; }
 .floating-install-btn {
   bottom: 95px;
-  background-color: #27ae60;
+  background-color: #1e8449;
+  color: #fff;
 }
 
+/* ============================== Faixa de instalação ============================== */
+.install-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 1000px;
+  margin: 0 auto 16px;
+  padding: 10px 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid #1e8449;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.install-banner[hidden] { display: none; }
+
+.install-banner-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.install-banner-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9em;
+  min-width: 0;
+}
+.install-banner-text span { color: var(--muted); font-size: 0.9em; }
+
+.install-banner-close {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 1.1em;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.btn-primary, .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-weight: bold;
+  font-size: 0.95em;
+  cursor: pointer;
+  text-decoration: none !important;
+  font-family: inherit;
+}
+.btn-primary {
+  background: #1e8449;
+  color: #fff !important;
+  border: none;
+}
+.btn-secondary {
+  background: transparent;
+  color: var(--primary) !important;
+  border: 1px solid var(--primary);
+}
+.btn-primary:hover, .btn-secondary:hover { opacity: 0.9; }
+
+/* ============================== Janela (sheet) ============================== */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sheet[hidden] { display: none; }
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+}
+
+.sheet-panel {
+  position: relative;
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - 40px);
+  overflow-y: auto;
+  background: var(--card-bg);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 22px 20px 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+.sheet-panel h3 {
+  margin: 0 32px 12px 0;
+  color: var(--primary);
+}
+
+.sheet-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: var(--hover-bg);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 1em;
+}
+
+.sheet-note {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.sheet-actions > * { flex: 1 1 160px; }
+
+.install-steps {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.install-steps li { margin-bottom: 8px; }
+.ios-share {
+  display: inline-block;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 0.9em;
+}
+
+/* ============================== Aviso rápido (toast) ============================== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 40px);
+  background: var(--primary);
+  color: var(--primary-contrast);
+  padding: 12px 18px;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  z-index: 2100;
+  font-size: 0.95em;
+  text-align: center;
+}
+.toast[hidden] { display: none; }
+
+/* ============================== Celular ============================== */
 @media (max-width: 768px) {
-  .layout-grid {
-    grid-template-columns: 1fr;
-  }
-  
+  body { padding: 14px; }
+
+  .layout-grid { grid-template-columns: 1fr; }
+
+  .header-logo { width: 96px; height: 96px; }
+  h1 { font-size: 1.6em; }
+
   #meetings-list li {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 10px;
   }
 
-  .thematic-banner {
-    grid-template-columns: 1fr;
-  }
+  .meeting-actions { justify-content: flex-end; }
+  .meeting-actions .btn-join { flex: 1; text-align: center; }
 
-  .thematic-card {
-    padding: 15px;
-  }
+  .thematic-banner { grid-template-columns: 1fr; }
+  .thematic-card { padding: 15px; }
+  .thematic-card img { max-height: 350px; }
+  .thematic-card p { font-size: 0.9em; }
+  .thematic-actions { flex-direction: column; }
+  .btn-action { max-width: 100%; }
 
-  .thematic-card img {
-    max-height: 350px;
-  }
+  .floating-btn { right: 16px; }
+  .floating-share-btn { bottom: 20px; }
+  .floating-install-btn { bottom: 82px; }
 
-  .thematic-card p {
-    font-size: 0.9em;
-  }
+  /* espaço para os botões flutuantes não cobrirem o fim da página */
+  .container { padding-bottom: 70px; }
 
-  .thematic-actions {
-    flex-direction: column;
+  .sheet { align-items: flex-end; }
+  .sheet-panel {
+    width: 100%;
+    border-radius: 14px 14px 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
-
-  .btn-action {
-    max-width: 100%;
-  }
-
-  .floating-btn {
-    right: 20px;
-  }
-
-  .floating-share-btn {
-    bottom: 20px;
-  }
-
-  .floating-install-btn {
-    bottom: 85px;
-  }
-  .meditation-divider {
-  border: 0;
-  height: 1px;
-  background: var(--border);
-  margin: 25px 0 15px 0;
 }
 
-.meditation-title {
-  font-size: 1.1em;
-  color: var(--primary);
-  margin: 0 0 10px 0;
-}
-
-.video-responsive {
-  position: relative;
-  padding-bottom: 56.25%; /* Proporção 16:9 */
-  height: 0;
-  overflow: hidden;
-  border-radius: 6px;
-}
-
-.video-responsive iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border: none;
+@media (prefers-reduced-motion: reduce) {
+  .thematic-tag-agora { animation: none; }
+  * { transition: none !important; }
 }
