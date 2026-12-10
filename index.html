@@ -42,7 +42,7 @@
     gtag('config', 'G-D9M2TCHB20');
   </script>
 
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
   <div class="container">
@@ -64,7 +64,7 @@
 
     <div class="layout-grid">
       <main class="card">
-        <h2 id="meetings-title">Reuniões Restantes Hoje</h2>
+        <h2 class="card-title card-title-meetings"><svg class="card-title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg><span id="meetings-title">Reuniões Restantes Hoje</span></h2>
         <p id="timezone-note" class="timezone-note" hidden></p>
         <div id="day-tabs" class="chip-row" role="group" aria-label="Escolher o dia"></div>
         <div class="filters" role="group" aria-label="Filtrar por idioma">
@@ -88,7 +88,7 @@
       </main>
 
       <aside class="card">
-        <h2>Reflexão Diária</h2>
+        <h2 class="card-title card-title-reflection"><svg class="card-title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg><span>Reflexão Diária</span></h2>
         <div id="daily-reflection">
           <p><em>Carregando reflexão do dia...</em></p>
         </div>
@@ -96,7 +96,7 @@
     </div>
 
     <section class="card banner-section">
-      <h2>Próximas Reuniões Temáticas</h2>
+      <h2 class="card-title card-title-thematic"><svg class="card-title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2m0 3a3 3 0 0 1 3 -3h0a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3z"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/></svg><span>Próximas Reuniões Temáticas</span></h2>
       <div id="thematic-meetings-list" class="thematic-banner"></div>
     </section>
   </div>
@@ -130,6 +130,6 @@
   </button>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="script.js?v=25"></script>
+  <script src="script.js?v=27"></script>
 </body>
 </html>

@@ -332,8 +332,10 @@ function updateHero(now) {
   if (!btn) return;
   const live = state.meetings.filter(m => (meetingStatus(m, now, 0) || {}).status === 'live').length;
   btn.hidden = live === 0;
-  document.getElementById('hero-live-text').textContent =
-    live === 1 ? '1 reunião acontecendo agora' : `${live} reuniões acontecendo agora`;
+  const full = live === 1 ? '1 reunião acontecendo agora' : `${live} reuniões acontecendo agora`;
+  document.getElementById('hero-live-text').innerHTML =
+    `<span class="hl-full">${full}</span><span class="hl-short">${live} ao vivo agora</span>`;
+  btn.setAttribute('aria-label', full);
 }
 
 function applyFilter(lang, keepPage = false) {

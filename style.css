@@ -1027,9 +1027,69 @@ button:focus-visible, a:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 
+.hl-short { display: none; }
+
 @media (max-width: 600px) {
   .hero { margin-bottom: 14px; border-radius: 14px; padding: 16px; }
-  .hero-inner { gap: 14px; align-items: flex-start; }
-  .hero-sub { margin-bottom: 12px; }
-  .hero-live, .hero-btn { padding: 6px 12px; font-size: 0.82rem; }
+  /* logo + texto em cima, botões numa linha só ocupando a largura toda */
+  .hero-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "logo title" "logo sub" "actions actions";
+    column-gap: 14px;
+    align-items: center;
+  }
+  .hero-text { display: contents; }
+  .hero-logo { grid-area: logo; width: 62px; height: 62px; border-width: 3px; }
+  .hero h1 { grid-area: title; align-self: end; margin-bottom: 2px; }
+  .hero-sub { grid-area: sub; align-self: start; margin-bottom: 0; font-size: 0.85rem; }
+  .hero-actions { grid-area: actions; flex-wrap: nowrap; gap: 8px; margin-top: 14px; }
+  .hero-live, .hero-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 8px 8px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+  .hl-full { display: none; }
+  .hl-short { display: inline; }
+}
+
+@media (max-width: 360px) {
+  .hero-live, .hero-btn { padding: 7px 4px; font-size: 0.74rem; gap: 5px; }
+  .hero-actions { gap: 6px; }
+  .filters button { padding: 7px 2px; min-width: 0; font-size: 0.85rem; }
+}
+
+/* ============================== Títulos dos cartões (faixa) ============================== */
+.card > .card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -20px -20px 18px;
+  padding: 14px 20px;
+  border-radius: 7px 7px 0 0;
+  color: #fff;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  background: #24438f;
+}
+.card-title-reflection { background: #2a1d78 !important; }
+.card-title-thematic { background: #1f5f99 !important; }
+[data-theme="dark"] .card > .card-title { background: #1b326b; color: #f1f5fa; }
+[data-theme="dark"] .card-title-reflection { background: #1d1456 !important; }
+[data-theme="dark"] .card-title-thematic { background: #174a76 !important; }
+.card-title-icon {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+@media (max-width: 768px) {
+  .card > .card-title { margin: -16px -16px 14px; padding: 12px 16px; font-size: 1.15rem; }
 }
