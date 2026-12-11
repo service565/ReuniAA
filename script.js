@@ -37,7 +37,6 @@ const bellPath = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><
 // Sino em contorno = toque para ativar; sino preenchido = lembrete ativo
 const bellIcon = on => `<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="${on ? 'currentColor' : 'none'}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${bellPath}</svg>`;
 
-const starIcon = on => `<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="${on ? 'currentColor' : 'none'}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
 
 /* ------------------------------------------------------------------ utilitários */
 
@@ -292,23 +291,6 @@ function meetingTypes(m) {
   return new Set(MEETING_TYPES.filter(t => t.re.test(text)).map(t => t.key));
 }
 
-// "Meus grupos": guardado no aparelho pelo nome do grupo (vale para todos os horários dele)
-function groupKey(m) { return normalizeText(m.name); }
-function getFavorites() {
-  try { return new Set(JSON.parse(localStorage.getItem('favoriteGroups') || '[]')); } catch (e) { return new Set(); }
-}
-function toggleFavorite(id) {
-  const m = state.meetingsById.get(id);
-  if (!m) return;
-  const favs = getFavorites();
-  const key = groupKey(m);
-  const adding = !favs.has(key);
-  if (adding) favs.add(key); else favs.delete(key);
-  try { localStorage.setItem('favoriteGroups', JSON.stringify([...favs])); } catch (e) {}
-  applyFilter(state.lang, true);
-  showToast(adding ? `${m.name} adicionado a Meus grupos ⭐` : `${m.name} removido de Meus grupos`);
-}
-
 // Situação da reunião no dia escolhido: null (não aparece), 'upcoming' ou 'live'.
 function meetingStatus(m, now, dayOffset) {
   if (dayOffset > 0) {
@@ -348,26 +330,15 @@ function applyFilter(lang, keepPage = false) {
   });
 
   const now = spParts();
-  const favs = getFavorites();
   const query = normalizeText(state.search);
 
   state.filtered = state.meetings
     .filter(m => lang === 'ALL' || m.lang === lang)
-    .filter(m => state.type === 'ALL' || (state.type === 'FAV' ? favs.has(groupKey(m)) : m.types.has(state.type)))
+    .filter(m => state.type === 'ALL' || m.types.has(state.type))
     .filter(m => !query || normalizeText(`${m.name} ${m.audienceLabel}`).includes(query))
-    .map(m => ({ meeting: m, info: meetingStatus(m, now, state.dayOffset), fav: favs.has(groupKey(m)), pinned: false }))
+    .map(m => ({ meeting: m, info: meetingStatus(m, now, state.dayOffset) }))
     .filter(x => x.info)
     .sort((a, b) => (a.info.sortKey - b.info.sortKey) || a.meeting.name.localeCompare(b.meeting.name));
-
-  // Grupo favorito com vários horários no dia: só o PRÓXIMO sobe para o topo;
-  // os outros horários ficam na posição normal (senão parecia duplicado).
-  const pinnedGroups = new Set();
-  state.filtered.forEach(x => {
-    const key = groupKey(x.meeting);
-    if (x.fav && !pinnedGroups.has(key)) { x.pinned = true; pinnedGroups.add(key); }
-  });
-  state.filtered.sort((a, b) => (b.pinned - a.pinned) ||
-    (a.info.sortKey - b.info.sortKey) || a.meeting.name.localeCompare(b.meeting.name));
 
   const totalPages = Math.max(1, Math.ceil(state.filtered.length / ITEMS_PER_PAGE));
   state.page = Math.min(state.page, totalPages);
@@ -393,7 +364,7 @@ function renderControls(now) {
   }).join('');
 
   const typeBox = document.getElementById('type-filters');
-  const chips = [{ key: 'ALL', label: 'Todos os tipos' }, { key: 'FAV', label: '⭐ Meus grupos' }, ...MEETING_TYPES];
+  const chips = [{ key: 'ALL', label: 'Todos os tipos' }, ...MEETING_TYPES];
   typeBox.innerHTML = chips.map(t =>
     `<button type="button" class="type-option" role="menuitemradio" data-type="${t.key}" aria-checked="${t.key === state.type}">${t.label}</button>`).join('');
   const toggle = document.getElementById('type-toggle');
@@ -419,9 +390,6 @@ function audienceTag(m, dow) {
 }
 
 function emptyMessage() {
-  if (state.type === 'FAV' && getFavorites().size === 0) {
-    return 'Você ainda não tem grupos salvos. Toque na estrela ☆ de uma reunião para adicioná-la a Meus grupos.';
-  }
   if (state.search) return `Nenhuma reunião encontrada para "${escapeHtml(state.search)}" neste dia.`;
   if (state.type !== 'ALL') return 'Nenhuma reunião deste tipo neste dia. Tente "Todos os tipos" ou outro idioma.';
   return state.dayOffset === 0
@@ -446,7 +414,7 @@ function renderPage(now = spParts()) {
 
   const flags = { PT: ['br', 'BR'], EN: ['gb', 'UK'], ES: ['es', 'ES'] };
 
-  list.innerHTML = pageItems.map(({ meeting: m, info, fav, pinned }) => {
+  list.innerHTML = pageItems.map(({ meeting: m, info }) => {
     const [flagCode, flagAlt] = flags[m.lang];
     const live = info.status === 'live';
     const hasReminder = reminders.includes(m.id);
@@ -456,7 +424,7 @@ function renderPage(now = spParts()) {
       : `<span class="btn-join btn-disabled">Sem link</span>`;
 
     return `
-      <li class="${live ? 'is-live' : ''} ${pinned ? 'is-fav' : ''}" data-id="${m.id}">
+      <li class="${live ? 'is-live' : ''}" data-id="${m.id}">
         <div class="meeting-info">
           <img src="https://flagcdn.com/w20/${flagCode}.png" alt="${flagAlt}" class="flag-icon">
           <div class="meeting-text-container">
@@ -469,7 +437,6 @@ function renderPage(now = spParts()) {
           </div>
         </div>
         <div class="meeting-actions">
-          <button type="button" class="icon-btn fav-btn ${fav ? 'is-on' : ''}" data-action="favorite" data-id="${m.id}" aria-pressed="${fav}" title="${fav ? 'Remover de Meus grupos' : 'Adicionar a Meus grupos'}" aria-label="${fav ? 'Remover' : 'Adicionar'} ${escapeHtml(m.name)} ${fav ? 'de' : 'a'} Meus grupos">${starIcon(fav)}</button>
           <button type="button" class="icon-btn" data-action="calendar" data-id="${m.id}" title="Salvar na agenda" aria-label="Salvar ${escapeHtml(m.name)} na agenda">📅</button>
           <button type="button" class="icon-btn ${hasReminder ? 'is-on' : ''}" data-action="reminder" data-id="${m.id}" aria-pressed="${hasReminder}" title="${hasReminder ? 'Lembrete ativado (toque para desativar)' : 'Me lembrar 10 min antes'}" aria-label="Lembrete para ${escapeHtml(m.name)}">${bellIcon(hasReminder)}</button>
           ${joinHtml}
@@ -1167,7 +1134,6 @@ document.addEventListener('click', e => {
     case 'calendar': openCalendarSheet(id); break;
     case 'ics': { const ev = calendarEvent(id); if (ev) downloadIcs(ev, id); closeSheet(); break; }
     case 'reminder': toggleReminder(id); break;
-    case 'favorite': toggleFavorite(id); break;
     case 'first-time': openFirstTimeSheet(); break;
     case 'show-newcomers':
       closeSheet();
@@ -1236,6 +1202,7 @@ if (IS_MAIN_PAGE) {
 /* ------------------------------------------------------------- início */
 
 function init() {
+  try { localStorage.removeItem('favoriteGroups'); } catch (e) {} // favoritos foram removidos
   if (userOffsetFromSP() !== 0) {
     const note = document.getElementById('timezone-note');
     note.textContent = 'Horários de Brasília. Entre parênteses, o horário do seu aparelho.';
