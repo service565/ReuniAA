@@ -334,7 +334,7 @@ function updateHero(now) {
   btn.hidden = live === 0;
   const full = live === 1 ? '1 reunião acontecendo agora' : `${live} reuniões acontecendo agora`;
   document.getElementById('hero-live-text').innerHTML =
-    `<span class="hl-full">${full}</span><span class="hl-short">${live} ao vivo agora</span>`;
+    `<span class="hl-full">${full}</span><span class="hl-short">${live === 1 ? '1 reunião agora' : `${live} reuniões agora`}</span>`;
   btn.setAttribute('aria-label', full);
 }
 
