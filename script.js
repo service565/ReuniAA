@@ -355,9 +355,19 @@ function applyFilter(lang, keepPage = false) {
     .filter(m => lang === 'ALL' || m.lang === lang)
     .filter(m => state.type === 'ALL' || (state.type === 'FAV' ? favs.has(groupKey(m)) : m.types.has(state.type)))
     .filter(m => !query || normalizeText(`${m.name} ${m.audienceLabel}`).includes(query))
-    .map(m => ({ meeting: m, info: meetingStatus(m, now, state.dayOffset), fav: favs.has(groupKey(m)) }))
+    .map(m => ({ meeting: m, info: meetingStatus(m, now, state.dayOffset), fav: favs.has(groupKey(m)), pinned: false }))
     .filter(x => x.info)
-    .sort((a, b) => (b.fav - a.fav) || (a.info.sortKey - b.info.sortKey) || a.meeting.name.localeCompare(b.meeting.name));
+    .sort((a, b) => (a.info.sortKey - b.info.sortKey) || a.meeting.name.localeCompare(b.meeting.name));
+
+  // Grupo favorito com vários horários no dia: só o PRÓXIMO sobe para o topo;
+  // os outros horários ficam na posição normal (senão parecia duplicado).
+  const pinnedGroups = new Set();
+  state.filtered.forEach(x => {
+    const key = groupKey(x.meeting);
+    if (x.fav && !pinnedGroups.has(key)) { x.pinned = true; pinnedGroups.add(key); }
+  });
+  state.filtered.sort((a, b) => (b.pinned - a.pinned) ||
+    (a.info.sortKey - b.info.sortKey) || a.meeting.name.localeCompare(b.meeting.name));
 
   const totalPages = Math.max(1, Math.ceil(state.filtered.length / ITEMS_PER_PAGE));
   state.page = Math.min(state.page, totalPages);
@@ -436,7 +446,7 @@ function renderPage(now = spParts()) {
 
   const flags = { PT: ['br', 'BR'], EN: ['gb', 'UK'], ES: ['es', 'ES'] };
 
-  list.innerHTML = pageItems.map(({ meeting: m, info, fav }) => {
+  list.innerHTML = pageItems.map(({ meeting: m, info, fav, pinned }) => {
     const [flagCode, flagAlt] = flags[m.lang];
     const live = info.status === 'live';
     const hasReminder = reminders.includes(m.id);
@@ -446,7 +456,7 @@ function renderPage(now = spParts()) {
       : `<span class="btn-join btn-disabled">Sem link</span>`;
 
     return `
-      <li class="${live ? 'is-live' : ''} ${fav ? 'is-fav' : ''}" data-id="${m.id}">
+      <li class="${live ? 'is-live' : ''} ${pinned ? 'is-fav' : ''}" data-id="${m.id}">
         <div class="meeting-info">
           <img src="https://flagcdn.com/w20/${flagCode}.png" alt="${flagAlt}" class="flag-icon">
           <div class="meeting-text-container">
