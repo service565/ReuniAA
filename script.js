@@ -315,14 +315,15 @@ function meetingStatus(m, now, dayOffset) {
     const target = addDaysSP(now, dayOffset);
     return m.days.has(target.dow) ? { status: 'upcoming', sortKey: m.start } : null;
   }
-  if (m.days.has(now.dow)) {
-    if (now.mins < m.start) return { status: 'upcoming', sortKey: m.start };
-    if (now.mins < m.end) return { status: 'live', sortKey: m.start };
-  }
-  // Começou ontem e atravessou a meia-noite
+  // Começou ontem e atravessou a meia-noite: verificar ANTES da sessão de hoje,
+  // senão uma reunião diária (ex.: 23:00–01:00) aparece só como "mais tarde".
   const yesterday = (now.dow + 6) % 7;
   if (m.end > 1440 && m.days.has(yesterday) && now.mins < m.end - 1440) {
     return { status: 'live', sortKey: m.start - 1440 };
+  }
+  if (m.days.has(now.dow)) {
+    if (now.mins < m.start) return { status: 'upcoming', sortKey: m.start };
+    if (now.mins < m.end) return { status: 'live', sortKey: m.start };
   }
   return null;
 }
@@ -960,6 +961,15 @@ function isIOS() {
 }
 
 let justInstalled = false;
+try { justInstalled = localStorage.getItem('appInstalled') === '1'; } catch (e) {}
+
+// Depois de instalado, o botão de baixar some (no app e no navegador).
+function updateInstallButton() {
+  const installed = isStandalone() || justInstalled;
+  const btn = document.querySelector('.floating-install-btn');
+  if (btn) btn.hidden = installed;
+  document.body.classList.toggle('app-installed', installed);
+}
 
 // Janela única do botão lateral: passo 1 instalar, passo 2 ativar notificações.
 function installSheetHtml() {
@@ -1028,7 +1038,11 @@ async function doInstall() {
   deferredInstallPrompt.prompt();
   const choice = await deferredInstallPrompt.userChoice.catch(() => null);
   deferredInstallPrompt = null;
-  if (choice && choice.outcome === 'accepted') justInstalled = true;
+  if (choice && choice.outcome === 'accepted') {
+    justInstalled = true;
+    try { localStorage.setItem('appInstalled', '1'); } catch (err) {}
+    updateInstallButton();
+  }
   refreshInstallSheet();
 }
 
@@ -1048,14 +1062,23 @@ async function enableNotifications() {
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredInstallPrompt = e;
+  // Se o navegador oferece instalar, o app não está instalado (foi removido).
+  justInstalled = false;
+  try { localStorage.removeItem('appInstalled'); } catch (err) {}
+  updateInstallButton();
   refreshInstallSheet();
 });
 
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
   justInstalled = true;
+  try { localStorage.setItem('appInstalled', '1'); } catch (err) {}
+  updateInstallButton();
   refreshInstallSheet();
 });
+
+window.matchMedia('(display-mode: standalone)').addEventListener?.('change', updateInstallButton);
+updateInstallButton();
 
 /* ------------------------------------------------------------- tema claro/escuro */
 
