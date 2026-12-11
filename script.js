@@ -313,7 +313,10 @@ function meetingStatus(m, now, dayOffset) {
 function updateHero(now) {
   const btn = document.querySelector('.hero-live');
   if (!btn) return;
-  const live = state.meetings.filter(m => (meetingStatus(m, now, 0) || {}).status === 'live').length;
+  // Conta só o idioma escolhido (Todas = todos os idiomas)
+  const live = state.meetings.filter(m =>
+    (state.lang === 'ALL' || m.lang === state.lang) &&
+    (meetingStatus(m, now, 0) || {}).status === 'live').length;
   btn.hidden = live === 0;
   const full = live === 1 ? '1 reunião acontecendo agora' : `${live} reuniões acontecendo agora`;
   document.getElementById('hero-live-text').innerHTML =
@@ -1154,7 +1157,7 @@ document.addEventListener('click', e => {
       state.type = 'ALL';
       state.search = '';
       { const input = document.getElementById('meeting-search'); if (input) input.value = ''; }
-      applyFilter('ALL');
+      applyFilter(state.lang);
       document.getElementById('meetings-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     case 'toggle-types': {
