@@ -356,7 +356,7 @@ button:focus-visible, a:focus-visible {
   padding: 0;
 }
 .icon-btn:hover { background: var(--hover-bg); border-color: var(--accent); }
-.icon-btn[data-action="reminder"] { color: var(--muted); }
+.icon-btn[data-action="reminder"], .icon-btn[data-action="remind-save"] { color: var(--muted); }
 .icon-btn.is-on {
   border-color: var(--calendar-color);
   background: var(--hover-bg);
@@ -525,6 +525,9 @@ button:focus-visible, a:focus-visible {
 .btn-meeting-link { background-color: var(--accent); color: var(--accent-contrast); }
 .btn-calendar-link { background-color: var(--calendar-color); color: #fff; }
 [data-theme="dark"] .btn-calendar-link { color: #1a0e04; }
+.btn-remind-save { background-color: var(--calendar-color); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+[data-theme="dark"] .btn-remind-save { color: #1a0e04; }
+.btn-remind-save.is-on { background: transparent; color: var(--primary); border: 1px solid var(--border); }
 .btn-reminder {
   background: transparent;
   color: var(--primary);

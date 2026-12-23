@@ -440,8 +440,7 @@ function renderPage(now = spParts()) {
           </div>
         </div>
         <div class="meeting-actions">
-          <button type="button" class="icon-btn" data-action="calendar" data-id="${m.id}" title="Salvar na agenda" aria-label="Salvar ${escapeHtml(m.name)} na agenda">📅</button>
-          <button type="button" class="icon-btn ${hasReminder ? 'is-on' : ''}" data-action="reminder" data-id="${m.id}" aria-pressed="${hasReminder}" title="${hasReminder ? 'Lembrete ativado (toque para desativar)' : 'Me lembrar 10 min antes'}" aria-label="Lembrete para ${escapeHtml(m.name)}">${bellIcon(hasReminder)}</button>
+          <button type="button" class="icon-btn ${hasReminder ? 'is-on' : ''}" data-action="remind-save" data-id="${m.id}" aria-pressed="${hasReminder}" title="${hasReminder ? 'Lembrete ativo (toque para ver opções)' : 'Lembrar e salvar na agenda'}" aria-label="Lembrar e salvar ${escapeHtml(m.name)} na agenda">${bellIcon(hasReminder)}</button>
           ${joinHtml}
         </div>
       </li>`;
@@ -588,8 +587,7 @@ function renderThematics() {
           </div>
           <div class="thematic-actions">
             ${join}
-            <button type="button" class="btn-action btn-calendar-link" data-action="calendar" data-id="${t.id}">📅 Salvar na agenda</button>
-            <button type="button" class="btn-action btn-reminder ${hasReminder ? 'is-on' : ''}" data-action="reminder" data-id="${t.id}" aria-pressed="${hasReminder}">${bellIcon(hasReminder)} ${hasReminder ? 'Lembrete ativo' : 'Me lembrar'}</button>
+            <button type="button" class="btn-action btn-remind-save ${hasReminder ? 'is-on' : ''}" data-action="remind-save" data-id="${t.id}" aria-pressed="${hasReminder}">${bellIcon(hasReminder)} ${hasReminder ? 'Lembrete ativo' : 'Lembrar e salvar na agenda'}</button>
           </div>
         </div>
       </div>`;
@@ -778,6 +776,50 @@ async function toggleReminder(id) {
     showToast(`Lembrete ativado: aviso ${REMINDER_MINUTES} min antes.`);
   }
   checkReminders();
+}
+
+// Botão único das temáticas: ativa o lembrete (notificação) e abre a escolha da agenda.
+async function remindAndSave(id) {
+  const ev = calendarEvent(id);
+  if (!ev) return;
+  const googleBtn = `<a class="btn-primary" href="${escapeHtml(googleCalendarUrl(ev))}" target="_blank" rel="noopener" data-close-sheet>Google Agenda</a>`;
+  const icsBtn = `<button type="button" class="btn-secondary" data-action="ics" data-id="${id}">iPhone / Outlook (.ics)</button>`;
+
+  if (getReminders().includes(id)) {
+    openSheet('Lembrete ativo 🔔', `
+      <p><strong>${escapeHtml(ev.title)}</strong></p>
+      <p class="sheet-note">Você recebe uma notificação ${REMINDER_MINUTES} minutos antes. Para ser avisado com o celular bloqueado, mantenha o evento salvo na agenda.</p>
+      <div class="sheet-actions">
+        ${googleBtn}${icsBtn}
+        <button type="button" class="btn-secondary" data-action="reminder-off" data-id="${id}">Desativar lembrete</button>
+      </div>`);
+    return;
+  }
+
+  let status = 'ok';
+  if (!('Notification' in window)) status = 'unsupported';
+  else {
+    let permission = Notification.permission;
+    if (permission === 'default') { try { permission = await Notification.requestPermission(); } catch (e) { permission = 'denied'; } }
+    if (permission !== 'granted') status = 'denied';
+  }
+
+  let head;
+  if (status === 'ok') {
+    setReminders([...getReminders(), id]);
+    rerenderAll();
+    checkReminders();
+    head = `<p>🔔 Lembrete ativado: aviso ${REMINDER_MINUTES} minutos antes, com o link da sala.</p>`;
+  } else if (status === 'denied') {
+    head = '<p class="sheet-note">Notificações bloqueadas neste navegador (libere no cadeado ao lado do endereço). A agenda abaixo avisa de qualquer forma.</p>';
+  } else {
+    head = '<p class="sheet-note">Este navegador não permite notificações' + (isIOS() && !isStandalone() ? ' (no iPhone, só com o app instalado na tela inicial)' : '') + '. A agenda abaixo avisa de qualquer forma.</p>';
+  }
+  openSheet('Salvar na agenda', `
+    ${head}
+    <p><strong>${escapeHtml(ev.title)}</strong></p>
+    <p class="sheet-note">Escolha onde salvar o evento (avisa ${REMINDER_MINUTES} minutos antes):</p>
+    <div class="sheet-actions">${googleBtn}${icsBtn}</div>`);
 }
 
 // Próximo início (Date) de um item com lembrete, ou null.
@@ -1137,6 +1179,8 @@ document.addEventListener('click', e => {
     case 'calendar': openCalendarSheet(id); break;
     case 'ics': { const ev = calendarEvent(id); if (ev) downloadIcs(ev, id); closeSheet(); break; }
     case 'reminder': toggleReminder(id); break;
+    case 'remind-save': remindAndSave(id); break;
+    case 'reminder-off': setReminders(getReminders().filter(x => x !== id)); closeSheet(); rerenderAll(); showToast('Lembrete desativado.'); break;
     case 'first-time': openFirstTimeSheet(); break;
     case 'show-newcomers':
       closeSheet();

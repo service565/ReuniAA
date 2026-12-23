@@ -1,6 +1,6 @@
 // Service worker: permite instalar o app e abrir offline com os últimos dados.
 // Estratégia: rede primeiro, cache como reserva (o site sempre mostra a versão mais nova quando há internet).
-const CACHE = 'reuniaa-v5';
+const CACHE = 'reuniaa-v6';
 const SHELL = [
   './',
   './index.html',
